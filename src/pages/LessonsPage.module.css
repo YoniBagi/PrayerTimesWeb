@@ -1,0 +1,142 @@
+.page {
+  max-width: var(--max-content-width);
+  margin: 0 auto;
+  width: 100%;
+  padding: var(--space-xs) var(--space-screen) var(--space-xxl);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+@media (min-width: 900px) {
+  .page { padding: var(--space-lg) var(--space-xxl) var(--space-xxl); }
+}
+
+/* Week strip */
+.strip {
+  display: flex;
+  gap: 6px;
+  margin: var(--space-md) 0;
+}
+
+.dayBtn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-outline-variant);
+  background: var(--color-surface);
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--color-on-surface);
+  transition: background var(--transition-spring), color var(--transition-spring),
+              transform var(--transition-spring), box-shadow var(--transition-spring);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dayBtn:hover { background: var(--color-surface-low); }
+
+.dayBtn.dayActive {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+  transform: scale(1.03);
+}
+
+.dayLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: .75;
+}
+
+.dayNum {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.todayDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  margin-top: 2px;
+}
+
+/* Grid */
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+@media (min-width: 700px) {
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+}
+
+/* Lesson card */
+.lessonCard {
+  display: grid;
+  grid-template-columns: 68px 3px 1fr;
+  gap: 0 var(--space-sm);
+  align-items: stretch;
+  padding: var(--space-md);
+}
+
+.timeCol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.timeStart {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  line-height: 1.2;
+}
+
+.timeEnd {
+  font-size: 0.75rem;
+  color: var(--color-on-surface-variant);
+}
+
+.timeRaw {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.bar {
+  border-radius: var(--radius-full);
+  align-self: stretch;
+  background: color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+
+.barLive { background: var(--color-success); }
+
+.lessonInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.lessonSubject {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  color: var(--color-on-surface-variant);
+}

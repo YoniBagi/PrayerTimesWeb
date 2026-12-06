@@ -1,0 +1,47 @@
+.wrapper {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lip {
+  position: absolute;
+  inset: 4px 0 0;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--lip-color) 100%, transparent);
+  pointer-events: none;
+}
+
+.face {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: var(--radius-md);
+  background: var(--btn-bg, var(--color-primary));
+  color: var(--btn-fg, var(--color-on-primary));
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  border: none;
+  cursor: pointer;
+  transition: transform var(--transition-fast);
+  margin-bottom: 4px; /* leaves room for lip */
+  transform: translateY(0);
+}
+
+.wrapper:active .face {
+  transform: translateY(4px);
+  margin-bottom: 0;
+}
+
+.wrapper:focus-visible .face {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

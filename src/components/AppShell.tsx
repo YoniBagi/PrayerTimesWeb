@@ -1,0 +1,36 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import styles from './AppShell.module.css';
+import { TopNav } from './TopNav';
+import { BottomNav } from './BottomNav';
+import { OfflineBanner } from './OfflineBanner';
+import { LaunchAdOverlay } from './LaunchAdOverlay';
+
+interface AppShellProps {
+  children: React.ReactNode;
+}
+
+export function AppShell({ children }: AppShellProps) {
+  return (
+    <div className={styles.shell}>
+      <LaunchAdOverlay />
+      <OfflineBanner />
+      <TopNav />
+      <main className={styles.main}>
+        {children}
+      </main>
+      <BottomNav />
+      <footer className={styles.footer}>
+        <div className={styles.footerInner}>
+          <span>© קהילת שורק — מועצה אזורית נחל שורק</span>
+          <div className={styles.footerLinks}>
+            <Link to="/privacy">מדיניות פרטיות</Link>
+            <a href="mailto:yonibagi.app@gmail.com">yonibagi.app@gmail.com</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default AppShell;

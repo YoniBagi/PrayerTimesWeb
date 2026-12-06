@@ -1,0 +1,8 @@
+.badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}

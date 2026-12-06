@@ -1,0 +1,180 @@
+/* ============================================================
+   Sorek Web — Design Tokens
+   Colors ported from Color.kt / Theme.kt
+   ============================================================ */
+
+:root {
+  /* ── Brand ───────────────────────────────────────────────── */
+  --sorek-teal:        #0B7A75;
+  --sorek-teal-deep:   #075955;
+  --sorek-ink:         #13232E;
+  --sorek-sun:         #FFB703;
+
+  /* ── Light scheme ────────────────────────────────────────── */
+  --color-primary:              #0B7A75;
+  --color-primary-dark:         #075955;
+  --color-primary-container:    #C4EEE8;
+  --color-on-primary:           #FFFFFF;
+  --color-on-primary-container: #001F1E;
+
+  --color-secondary:              #2D4A5C;
+  --color-secondary-container:    #C9E5F7;
+  --color-on-secondary:           #FFFFFF;
+  --color-on-secondary-container: #0a1e2a;
+
+  --color-tertiary:              #9A5B00;
+  --color-tertiary-container:    #FFDDB5;
+  --color-on-tertiary:           #FFFFFF;
+  --color-on-tertiary-container: #301900;
+
+  --color-error:              #C0312B;
+  --color-error-container:    #FFDAD6;
+  --color-on-error:           #FFFFFF;
+  --color-on-error-container: #410002;
+
+  --color-success:              #1E8A50;
+  --color-success-container:    #A9F4CA;
+  --color-on-success-container: #002112;
+
+  --color-background:         #F4F7F6;
+  --color-surface:            #FFFFFF;
+  --color-surface-low:        #EEF2F1;
+  --color-surface-container:  #E8EEED;
+  --color-surface-high:       #DFE9E8;
+  --color-on-background:      #13232E;
+  --color-on-surface:         #13232E;
+  --color-on-surface-variant: #3F5553;
+
+  --color-outline:         #6E8E8C;
+  --color-outline-variant: #BDD0CE;
+
+  --color-sun:    #FFB703;
+  --color-on-sun: #261900;
+
+  /* ── Prayer palettes ─────────────────────────────────────── */
+  /* Dawn — שחרית */
+  --dawn-start:  #F0922E;
+  --dawn-end:    #C9485A;
+  --dawn-soft:   #FFEBD6;
+  --dawn-on-soft:#3D1A00;
+  --dawn-accent: #A03520;
+
+  /* Day — מנחה */
+  --day-start:   #2E9AE6;
+  --day-end:     #1D5FC0;
+  --day-soft:    #DDECFF;
+  --day-on-soft: #001B40;
+  --day-accent:  #1D5FC0;
+
+  /* Night — ערבית */
+  --night-start:   #4A47A8;
+  --night-end:     #1C1D4D;
+  --night-soft:    #E5E3FF;
+  --night-on-soft: #0D0063;
+  --night-accent:  #3A3990;
+
+  /* ── Spacing ─────────────────────────────────────────────── */
+  --space-xxs: 4px;
+  --space-xs:  8px;
+  --space-sm:  12px;
+  --space-md:  16px;
+  --space-lg:  20px;
+  --space-xl:  24px;
+  --space-xxl: 32px;
+  --space-screen: 20px;
+
+  /* ── Layout ──────────────────────────────────────────────── */
+  --max-content-width: 1120px;
+  --nav-height: 64px;
+  --bottom-nav-height: 64px;
+
+  /* ── Radius ──────────────────────────────────────────────── */
+  --radius-xs:   8px;
+  --radius-sm:   12px;
+  --radius-md:   16px;
+  --radius-lg:   20px;
+  --radius-xl:   24px;
+  --radius-xxl:  32px;
+  --radius-full: 9999px;
+
+  /* ── Shadows ─────────────────────────────────────────────── */
+  --shadow-sm: 0 1px 3px 0 rgba(0,0,0,.08), 0 1px 2px -1px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,.08), 0 2px 4px -2px rgba(0,0,0,.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.08), 0 4px 6px -4px rgba(0,0,0,.04);
+
+  /* ── Transitions ─────────────────────────────────────────── */
+  --transition-fast:   150ms cubic-bezier(.4,0,.2,1);
+  --transition-normal: 250ms cubic-bezier(.4,0,.2,1);
+  --transition-spring: 300ms cubic-bezier(.34,1.56,.64,1);
+}
+
+/* ── Dark mode ───────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primary:              #6FD5CB;
+    --color-primary-dark:         #4DB5AB;
+    --color-primary-container:    #004F4C;
+    --color-on-primary:           #001F1E;
+    --color-on-primary-container: #6FD5CB;
+
+    --color-secondary:              #A5CBDE;
+    --color-secondary-container:    #1A3344;
+    --color-on-secondary:           #0a1e2a;
+    --color-on-secondary-container: #A5CBDE;
+
+    --color-tertiary:              #FFB958;
+    --color-tertiary-container:    #552B00;
+    --color-on-tertiary:           #301900;
+    --color-on-tertiary-container: #FFB958;
+
+    --color-error:              #FFB4AB;
+    --color-error-container:    #93000A;
+    --color-on-error:           #690005;
+    --color-on-error-container: #FFB4AB;
+
+    --color-success:              #56E48F;
+    --color-success-container:    #005228;
+    --color-on-success-container: #A9F4CA;
+
+    --color-background:         #0E1517;
+    --color-surface:            #131B1D;
+    --color-surface-low:        #1A2224;
+    --color-surface-container:  #202C2E;
+    --color-surface-high:       #2A3A3C;
+    --color-on-background:      #D8E5E3;
+    --color-on-surface:         #D8E5E3;
+    --color-on-surface-variant: #9EB4B1;
+
+    --color-outline:         #557270;
+    --color-outline-variant: #2D4745;
+
+    --color-sun:    #FFC233;
+    --color-on-sun: #261900;
+
+    /* Prayer palettes — dark */
+    --dawn-soft:   #3D1A00;
+    --dawn-on-soft:#FFEBD6;
+    --dawn-accent: #FFAB76;
+
+    --day-soft:    #001B40;
+    --day-on-soft: #DDECFF;
+    --day-accent:  #9BC5FF;
+
+    --night-soft:    #12113A;
+    --night-on-soft: #E5E3FF;
+    --night-accent:  #C1BFFF;
+
+    --shadow-sm: 0 1px 3px 0 rgba(0,0,0,.24);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,.24);
+    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.28);
+  }
+}
+
+/* ── Reduced motion ──────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast:   0ms;
+    --transition-normal: 0ms;
+    --transition-spring: 0ms;
+  }
+}
