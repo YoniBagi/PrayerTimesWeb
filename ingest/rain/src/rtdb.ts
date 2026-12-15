@@ -1,5 +1,4 @@
 import type { ServiceAccount } from "./secrets.ts";
-import { mergeRainRules } from "./rules.ts";
 import type { IngestPlan } from "./pipeline.ts";
 import type { JsonValue } from "./write-plan.ts";
 
@@ -121,49 +120,6 @@ export async function applySeason(
     update[`daily/${apiId}/${season}/${day.date}`] = { rd: day.rd, ra: day.ra };
   }
   await db.ref("/rain").update(update);
-}
-
-export async function mergeRules(account: ServiceAccount): Promise<string> {
-  let token: string;
-  try {
-    const { cert } = await import("firebase-admin/app");
-    const credential = cert({
-      projectId: account.projectId,
-      clientEmail: account.clientEmail,
-      privateKey: account.privateKey,
-    });
-    const access = await credential.getAccessToken();
-    token = access.access_token;
-  } catch {
-    return "Could not authorize a rules update. Data was still written. Other keys were not changed.";
-  }
-  try {
-    const response = await fetch(`${DATABASE_URL}/.settings/rules.json`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok) {
-      return `Could not read RTDB rules (HTTP ${response.status}). Data was still written. Other keys were not changed.`;
-    }
-    const current = (await response.json()) as unknown;
-    const merged = mergeRainRules(current);
-    if (!merged.changed) {
-      return merged.warning ?? "Rain rules already allow public read and deny client write.";
-    }
-    const put = await fetch(`${DATABASE_URL}/.settings/rules.json`, {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(merged.next),
-    });
-    if (!put.ok) {
-      return `Could not write RTDB rules (HTTP ${put.status}). Data was still written. Other keys were not changed.`;
-    }
-    return merged.warning ?? "Merged /rain rules. Other top-level keys were left unchanged.";
-  } catch {
-    return "Could not update RTDB rules. Data was still written. Other keys were not changed.";
-  }
 }
 
 export async function readComputedAt(db: Database): Promise<string | null> {

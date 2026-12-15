@@ -40,26 +40,33 @@ test("calculation vectors", () => {
       });
     } else if (id === "missing-station") {
       assert.deepEqual(emptyStationSummary(), expect);
-    } else if (id === "one-station-fails") {
+    } else if (id === "one-station-fails" || id === "one-station-fails-keeps-last") {
       const stations = item.stations as Record<string, string>;
-      const ok = buildStationWrite({
-        previous: null,
-        dailyOk: stations["121"] === "ok",
-        recentOk: stations["121"] === "ok",
-        status: "ok",
-        next: { seasonToDateMm: 12.3 },
-      });
-      const failed = buildStationWrite({
-        previous: null,
-        dailyOk: false,
-        recentOk: false,
-        status: "error",
-        next: { seasonToDateMm: 0 },
-      });
-      assert.equal(ok.set.status, expect["121.status"]);
-      assert.equal(failed.set.status, expect["74.status"]);
-      assert.equal(failed.set.seasonToDateMm, expect["74.seasonToDateMm"]);
-      assert.notEqual(failed.set.seasonToDateMm, 0);
+      const previousFields = (item.previous ?? {}) as Record<string, number | null>;
+      for (const stationId of ["121", "74"]) {
+        const previousKey = `${stationId}.seasonToDateMm`;
+        const stored = previousFields[previousKey];
+        const previous = stored === undefined ? null : { seasonToDateMm: stored };
+        const succeeded = stations[stationId] === "ok";
+        const write = buildStationWrite({
+          previous,
+          dailyOk: succeeded,
+          recentOk: succeeded,
+          status: succeeded ? "ok" : "error",
+          next: { seasonToDateMm: succeeded ? 12.3 : 0 },
+        });
+        assert.equal(write.set.status, expect[`${stationId}.status`]);
+        if (`${stationId}.seasonToDateMm` in expect) {
+          const resolved =
+            "seasonToDateMm" in write.set ? write.set.seasonToDateMm : (previous?.seasonToDateMm ?? null);
+          assert.equal(resolved, expect[previousKey]);
+          assert.notEqual(resolved, 0);
+          if (typeof stored === "number") {
+            assert.equal("seasonToDateMm" in write.set, false);
+            assert.deepEqual(Object.keys(write.set), ["status"]);
+          }
+        }
+      }
     } else if (id === "ims-passthrough") {
       assert.deepEqual(passthroughIms(item.input as { RA: number; AP: number; RPP: number }), expect);
     } else if (id === "last24h-coverage") {
@@ -67,6 +74,7 @@ test("calculation vectors", () => {
       const last = String(item.lastMeasurementAt);
       assert.equal(sumRolling24h(hourly, last), expect.last24hMm);
       assert.equal(coverageLabel(last24hCoverageRatio(hourly, last)), expect.last24hCoverage);
+      assert.equal(typeof expect.uiNote, "string");
       assert.equal(
         last24hNote(
           {
@@ -75,7 +83,7 @@ test("calculation vectors", () => {
           },
           last,
         ),
-        expect.uiNote,
+        "rain_collected_since",
       );
     } else if (id === "tenths-to-mm") {
       assert.deepEqual(fromSiteTenths(item.input as { rd: number; RA: number }), expect);

@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 import { loadNormals } from "./normals.ts";
 import { buildIngestPlan, type PreviousState } from "./pipeline.ts";
 import { createSources, sourceName } from "./providers.ts";
-import { applyPlan, mergeRules, openDatabase, readPrevious } from "./rtdb.ts";
+import { applyPlan, openDatabase, readPrevious } from "./rtdb.ts";
 import { loadServiceAccount } from "./secrets.ts";
 
 export function isDryRun(argv: readonly string[], env: NodeJS.ProcessEnv): boolean {
@@ -60,7 +60,6 @@ export async function main(argv: readonly string[], env: NodeJS.ProcessEnv): Pro
       const db = await openDatabase(account);
       await applyPlan(db, plan);
       console.log("wrote /rain");
-      console.log(await mergeRules(account));
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("Firebase admin failed")) throw error;
       throw new Error("Could not write /rain. Check FIREBASE_SERVICE_ACCOUNT and database access.");

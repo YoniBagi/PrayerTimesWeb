@@ -30,7 +30,17 @@ test("format vectors", () => {
   for (const [source, expected] of vectors.estimateTag.cases) {
     assert.equal(showsEstimateTag(source), expected);
   }
-  for (const [input, expected] of vectors.last24hNote.cases) {
-    assert.equal(last24hNote(input, vectors.last24hNote.now), expected);
+  const dayMs = 24 * 60 * 60 * 1000;
+  for (const [input, display] of vectors.last24hNote.cases) {
+    const code = last24hNote(input, vectors.last24hNote.now);
+    if (display === null) {
+      assert.equal(code, null);
+    } else if (display === "missing") {
+      assert.equal(code, "missing");
+    } else {
+      assert.equal(typeof display, "string");
+      const age = Date.parse(vectors.last24hNote.now) - Date.parse(input.recentCollectionStartedAt ?? "");
+      assert.equal(code, age <= dayMs ? "rain_collected_since" : "rain_partial_gap");
+    }
   }
 });

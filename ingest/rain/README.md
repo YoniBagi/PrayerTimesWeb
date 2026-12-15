@@ -54,8 +54,18 @@ npm run seed -- --dry-run
 
 `/rain/summary/{121|74}`, `/rain/daily/{id}/{season}/{date}`, `/rain/raw10/{id}/{epochMinute}`, `/rain/normals/{id}/{1..12}`, and `/rain/forecast` follow the plan. Realtime Database cannot store JSON null, so a missing key means null. Cumulative series are dense number arrays indexed from 1 August. If IMS omits AP on a day, that daily record has no `ap`, and the cumulative normal line repeats the previous AP so the index stays aligned. `normalToDateMm` is still the latest AP IMS published. `raw10` is deleted after 26 hours.
 
-`rtdb.rules.fragment.json` is `{ ".read": true, ".write": false }` for `/rain` only. A write run reads the current rules, sets that node, and leaves every other key unchanged. If the root `.write` is already true, a child `.write: false` does not revoke it; the log says so and does not change the parent.
+`status` is `ok`, `stale`, or `error` from source success and data freshness only. Partial 24-hour coverage is stored as `last24hCoverage` (and `recentCollectionStartedAt`). It does not change `status`. This package writes codes and measurements only. It does not write display sentences. Clients map `rain_collected_since` and `rain_partial_gap` in their own string files.
+
+## Realtime Database rules
+
+`rtdb.rules.fragment.json` is a fragment, not a rules file you can deploy. It contains only:
+
+```json
+{ "rain": { ".read": true, ".write": false } }
+```
+
+Merge that `rain` node by hand into the existing rules in the Firebase console. Do not deploy or publish this fragment as the database rules. A full deploy would replace the rules for prayers, lessons, and businesses. No workflow and no script in this repository writes rules.
 
 ## Tests
 
-`test/rain-calc-vectors.json` and `test/rain-format-vectors.json` are the shared QA vectors. Display strings live in `strings/he.json`. Everything else in this package is English, and stations are identified by id.
+`test/rain-calc-vectors.json` and `test/rain-format-vectors.json` are the shared QA vectors. The format vectors still carry the client display sentences. This package checks the matching codes (`rain_collected_since`, `rain_partial_gap`) and does not store those sentences. Everything else in this package is English, and stations are identified by id.

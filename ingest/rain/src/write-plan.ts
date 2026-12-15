@@ -49,7 +49,7 @@ export function buildStationWrite(input: {
   copyGroup(set, input.next, input.previous, LOCAL_FIELDS, true);
   if (input.dailyOk || input.recentOk) {
     if ("computedAt" in input.next) set.computedAt = input.next.computedAt ?? null;
-  } else if (!input.previous || input.previous.computedAt == null) {
+  } else if (!input.previous) {
     set.computedAt = null;
   }
   return { set };
@@ -67,10 +67,7 @@ function copyGroup(
       if (field in next) set[field] = next[field] ?? null;
       continue;
     }
-    const previousValue = previous?.[field];
-    if (previous == null || previousValue === undefined || previousValue === null) {
-      set[field] = null;
-    }
+    if (previous == null) set[field] = null;
   }
 }
 

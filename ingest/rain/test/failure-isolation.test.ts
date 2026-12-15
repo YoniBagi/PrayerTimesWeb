@@ -116,6 +116,41 @@ test("one station's rejected daily values do not clear the other station", async
   assert.equal(plan.stations[74].daily["2026-27/2026-12-14"], undefined);
 });
 
+test("fresh data with partial coverage stays ok", async () => {
+  const plan = await buildIngestPlan({
+    now,
+    previous: {
+      summary: { 121: null, 74: null },
+      raw10: { 121: {}, 74: {} },
+      forecast: null,
+      lastSeasonRa: { 121: null, 74: null },
+    },
+    normals,
+    sourceName: "ims-site",
+    sources: {
+      daily: async () => ({
+        stations: {
+          121: { points: [{ date: "2026-12-14", rd: 1, ra: 10, ap: 8, rpp: 80, rps: 2 }] },
+          74: { points: [{ date: "2026-12-14", rd: 0, ra: 9, ap: 8, rpp: 70, rps: 2 }] },
+        },
+      }),
+      recent: async () => ({
+        stations: {
+          121: [{ at: "2026-12-15T21:50:00+02:00", mm: 0.2 }],
+          74: [{ at: "2026-12-15T21:50:00+02:00", mm: 0.1 }],
+        },
+      }),
+      stations: async () => [],
+      forecast: async () => forecast(),
+    },
+  });
+  assert.equal(plan.stations[121].set.status, "ok");
+  assert.equal(plan.stations[74].set.status, "ok");
+  assert.ok(Number(plan.stations[121].set.last24hCoverage) < 0.9);
+  assert.equal(typeof plan.stations[121].set.recentCollectionStartedAt, "string");
+  assert.equal(plan.failJob, false);
+});
+
 test("a failed source never replaces a stored total with zero", () => {
   const write = buildStationWrite({
     previous: { seasonToDateMm: 120.5, last24hMm: 4 },

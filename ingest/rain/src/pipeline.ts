@@ -200,11 +200,9 @@ function planStation(input: {
   else {
     const dailyStale = latest ? dailyDataIsStale(latest.date, input.now) : false;
     const recentStale = lastReading ? recentDataIsStale(lastReading.at, input.now) : false;
-    const coverageStale = last24hCoverage !== null && last24hCoverage < 0.9;
     if (dailyStale) problems.push("stale daily data");
     if (recentStale) problems.push("stale recent data");
-    if (coverageStale) problems.push(`24h coverage ${last24hCoverage}`);
-    if (dailyStale || recentStale || coverageStale) status = "stale";
+    if (dailyStale || recentStale) status = "stale";
   }
 
   const previousStarted = previous?.recentCollectionStartedAt;
