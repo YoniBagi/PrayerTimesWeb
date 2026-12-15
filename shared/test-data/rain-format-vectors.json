@@ -46,7 +46,7 @@
           "recentCollectionStartedAt": "2026-12-15T16:00:00+02:00",
           "last24hCoverage": 0.25
         },
-        "נאסף מ-16:00 בלבד"
+        "נאסף מ-\u206616:00\u2069 בלבד"
       ],
       [
         {
@@ -90,11 +90,22 @@
     "_rule": "count 1 -> _one, 2 -> _two, otherwise _other",
     "cases": [
       ["minutes", 1, "rain_minutes_ago_one", "לפני דקה"],
-      ["minutes", 2, "rain_minutes_ago_two", "לפני 2 דקות"],
-      ["minutes", 5, "rain_minutes_ago_other", "לפני 5 דקות"],
+      ["minutes", 2, "rain_minutes_ago_two", "לפני שתי דקות"],
+      ["minutes", 5, "rain_minutes_ago_other", "לפני \u20665\u2069 דקות"],
       ["hours", 1, "rain_hours_ago_one", "לפני שעה"],
       ["hours", 2, "rain_hours_ago_two", "לפני שעתיים"],
-      ["hours", 5, "rain_hours_ago_other", "לפני 5 שעות"]
+      ["hours", 5, "rain_hours_ago_other", "לפני \u20665\u2069 שעות"]
+    ]
+  },
+  "cumulativeDay": {
+    "_rule": "day = min(index * stepDays, seasonDays - 1) for current, last, and normal",
+    "cases": [
+      [{ "stepDays": 7, "seasonDays": 365, "index": 0 }, 0],
+      [{ "stepDays": 7, "seasonDays": 365, "index": 52 }, 364],
+      [{ "stepDays": 7, "seasonDays": 365, "index": 53 }, 364],
+      [{ "stepDays": 7, "seasonDays": 366, "index": 0 }, 0],
+      [{ "stepDays": 7, "seasonDays": 366, "index": 52 }, 364],
+      [{ "stepDays": 7, "seasonDays": 366, "index": 53 }, 365]
     ]
   }
 }

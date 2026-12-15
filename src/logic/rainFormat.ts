@@ -243,32 +243,17 @@ export type CumulativeSeriesKind = 'current' | 'last' | 'normal';
 
 /**
  * Day index since 1 August for one cumulative sample.
- * last and normal sit on index * stepDays.
- * current uses that grid, except its final sample is at currentLastDay when
- * that day is not the grid slot (the partial week after the last boundary).
+ * Every series uses the same map: min(index * stepDays, seasonDays - 1).
  * A missing or invalid stepDays falls back to 1. The spacing is never assumed to be 7.
  */
 export function cumulativeDayIndex(input: {
-  series: CumulativeSeriesKind;
   index: number;
-  length: number;
   stepDays: number;
-  currentLastDay: number | null;
+  seasonDays: number;
 }): number {
   const step = Number.isFinite(input.stepDays) && input.stepDays >= 1 ? input.stepDays : 1;
-  const grid = input.index * step;
-  const lastDay = input.currentLastDay;
-  if (
-    input.series === 'current' &&
-    input.length > 0 &&
-    input.index === input.length - 1 &&
-    lastDay !== null &&
-    Number.isFinite(lastDay) &&
-    lastDay !== grid
-  ) {
-    return lastDay;
-  }
-  return grid;
+  const lastDay = Number.isFinite(input.seasonDays) && input.seasonDays >= 1 ? input.seasonDays - 1 : 0;
+  return Math.min(input.index * step, lastDay);
 }
 
 /** Home card teaser. Hidden unless tomorrow is present and its amount is at least 1 mm. */

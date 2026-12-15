@@ -35,6 +35,7 @@ const vectors = JSON.parse(readFileSync(vectorsPath, 'utf8')) as {
   };
   tomorrowLine: { cases: [{ mm: number } | null, boolean][] };
   relativeAgo: { cases: ['minutes' | 'hours', number, string, string][] };
+  cumulativeDay: { cases: [{ stepDays: number; seasonDays: number; index: number }, number][] };
 };
 
 test('shared rain-format-vectors.json', () => {
@@ -62,7 +63,7 @@ test('shared rain-format-vectors.json', () => {
       assert.equal(note && typeof note === 'object' ? note.key : null, 'rain_collected_since');
       assert.ok(note && typeof note === 'object' && note.key === 'rain_collected_since');
       if (note && typeof note === 'object' && note.key === 'rain_collected_since') {
-        assert.equal(strings.rain_collected_since(note.time).replace(/[\u2066\u2069]/g, ''), display);
+        assert.equal(strings.rain_collected_since(note.time), display);
         assert.equal(note.time, clockInJerusalem(input.recentCollectionStartedAt ?? ''));
       }
     }
@@ -75,32 +76,44 @@ test('shared rain-format-vectors.json', () => {
     assert.equal(phrase.key, key);
     assert.equal(phrase.text, text);
   }
+  for (const [input, day] of vectors.cumulativeDay.cases) {
+    assert.equal(cumulativeDayIndex(input), day);
+  }
 });
 
-test('interpolated rain strings wrap each value in LRI and PDI', () => {
+test('every interpolated rain string wraps each value in LRI and PDI', () => {
+  const source = readFileSync(fileURLToPath(new URL('../src/strings/he.ts', import.meta.url)), 'utf8');
+  for (const match of source.matchAll(/\$\{[^}]+\}/g)) {
+    const at = match.index ?? 0;
+    assert.equal(source.slice(at - 6, at), '\\u2066');
+    assert.equal(source.slice(at + match[0].length, at + match[0].length + 6), '\\u2069');
+  }
   const wrapped = (value: string) => `\u2066${value}\u2069`;
-  const amount = '12.5';
-  const time = '08:00';
-  const cases = [
-    strings.rain_above_normal(amount),
-    strings.rain_forecast_tomorrow(amount),
-    strings.rain_full_days_until(time),
-    strings.rain_collected_since(time),
-    strings.rain_showing_last_saved(time),
-    strings.rain_forecast_on_day('DAY', amount),
-    strings.rain_approx_distance('3'),
-    strings.rain_last_measurement(time),
+  const rendered: [string, string[]][] = [
+    [strings.rain_percent_of_normal('P'), ['P']],
+    [strings.rain_above_normal('M'), ['M']],
+    [strings.rain_forecast_tomorrow('M'), ['M']],
+    [strings.rain_full_days_until('T'), ['T']],
+    [strings.rain_collected_since('D'), ['D']],
+    [strings.rain_stale('T'), ['T']],
+    [strings.rain_showing_last_saved('T'), ['T']],
+    [strings.rain_normal_to_date('M'), ['M']],
+    [strings.rain_season_normal('M'), ['M']],
+    [strings.rain_last_season_line('M'), ['M']],
+    [strings.rain_forecast_on_day('DAY', 'M'), ['DAY', 'M']],
+    [strings.rain_approx_distance('K'), ['K']],
+    [strings.rain_last_measurement('T'), ['T']],
+    [strings.rain_updated_at('T'), ['T']],
+    [strings.rain_yesterday_at('T'), ['T']],
+    [strings.rain_minutes_ago_other(5), ['5']],
+    [strings.rain_hours_ago_other(5), ['5']],
   ];
-  assert.equal(cases.length, 8);
-  assert.equal(cases[0].includes(wrapped(amount)), true);
-  assert.equal(cases[1].includes(wrapped(amount)), true);
-  assert.equal(cases[2].includes(wrapped(time)), true);
-  assert.equal(cases[3].includes(wrapped(time)), true);
-  assert.equal(cases[4].includes(wrapped(time)), true);
-  assert.equal(cases[5].includes(wrapped(amount)), true);
-  assert.equal(cases[5].includes(wrapped('DAY')), false);
-  assert.equal(cases[6].includes(wrapped('3')), true);
-  assert.equal(cases[7].includes(wrapped(time)), true);
+  for (const [text, values] of rendered) {
+    for (const value of values) {
+      assert.equal(text.includes(wrapped(value)), true, text);
+      assert.equal(text.split(wrapped(value)).join('').includes(value), false, text);
+    }
+  }
 });
 
 test('relative time uses the Jerusalem calendar', () => {
@@ -152,32 +165,3 @@ test('distance is shown only when summary.distanceKm is present', () => {
   assert.equal(absent?.distanceKm, null);
 });
 
-test('cumulative x positions follow stepDays and currentLastDay', () => {
-  assert.equal(cumulativeDayIndex({
-    series: 'normal', index: 2, length: 10, stepDays: 7, currentLastDay: 136,
-  }), 14);
-  assert.equal(cumulativeDayIndex({
-    series: 'last', index: 3, length: 10, stepDays: 7, currentLastDay: 136,
-  }), 21);
-  assert.equal(cumulativeDayIndex({
-    series: 'current', index: 19, length: 21, stepDays: 7, currentLastDay: 136,
-  }), 133);
-  assert.equal(cumulativeDayIndex({
-    series: 'current', index: 20, length: 21, stepDays: 7, currentLastDay: 136,
-  }), 136);
-  assert.equal(cumulativeDayIndex({
-    series: 'normal', index: 20, length: 21, stepDays: 7, currentLastDay: 136,
-  }), 140);
-  assert.equal(cumulativeDayIndex({
-    series: 'current', index: 19, length: 20, stepDays: 7, currentLastDay: 133,
-  }), 133);
-  assert.equal(cumulativeDayIndex({
-    series: 'current', index: 5, length: 10, stepDays: 0, currentLastDay: null,
-  }), 5);
-  assert.equal(cumulativeDayIndex({
-    series: 'normal', index: 3, length: 5, stepDays: 10, currentLastDay: 33,
-  }), 30);
-  assert.equal(cumulativeDayIndex({
-    series: 'current', index: 4, length: 5, stepDays: 10, currentLastDay: 33,
-  }), 33);
-});
