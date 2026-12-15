@@ -10,6 +10,7 @@ import {
   fromSiteTenths,
   fullSeasonNormalDaily,
   last24hCoverageRatio,
+  roundMm,
   passthroughIms,
   remainingAndAbove,
   sumLast7dMm,
@@ -19,9 +20,9 @@ import {
 } from "../src/calc.ts";
 import { last24hNote } from "../src/format.ts";
 import type { IngestPlan } from "../src/pipeline.ts";
-import { planToUpdate, seasonUpdate } from "../src/rtdb.ts";
+import { planToUpdate, previousSeasonRa, seasonUpdate } from "../src/rtdb.ts";
 import { vectorStationMap } from "../src/stations.ts";
-import { addDays, dayCutoffLocal, lastSeasonCompareDate, seasonIdForDate, xmlWinterTimeToInstant } from "../src/time.ts";
+import { addDays, dayCutoffLocal, lastSeasonCompareDate, previousSeasonId, seasonIdForDate, xmlWinterTimeToInstant } from "../src/time.ts";
 import { buildSeriesWrite, buildStationWrite, type JsonValue, type SeriesWrite } from "../src/write-plan.ts";
 
 const vectors = JSON.parse(
@@ -118,9 +119,16 @@ test("calculation vectors", () => {
         assert.equal(update[path], null, path);
       }
       for (const path of expectPaths.seriesPaths) {
-        const field = path.slice(path.lastIndexOf("/") + 1);
-        assert.deepEqual(update[path], series[field as keyof SeriesWrite], path);
+        const relative = path.slice(`series/${stationId}/`.length);
+        if (relative.startsWith("cumulative/")) {
+          const field = relative.slice("cumulative/".length);
+          const cumulative = series.cumulative as Record<string, JsonValue>;
+          assert.deepEqual(update[path], cumulative[field], path);
+        } else {
+          assert.deepEqual(update[path], series[relative as keyof SeriesWrite], path);
+        }
       }
+      assert.equal(update[`series/${stationId}/cumulative`], undefined);
       assert.equal(update[`summary/${stationId}/monthly`], null);
       assert.equal(update[`summary/${stationId}/cumulative`], null);
       assert.equal("summary" in update, false);
@@ -256,13 +264,61 @@ test("full-season normal and last sample about 53 weekly points", () => {
   assert.equal(update["series/121/cumulative/current"], undefined);
 });
 
-test("tomorrow uses forecast day 1 and is null when that day is missing", () => {
-  assert.deepEqual(tomorrowFromForecast([{ mm: 4, prob: 10 }, { mm: 0, prob: 20 }]), { mm: 0, probPct: 20 });
-  assert.equal(tomorrowFromForecast([{ mm: 4, prob: 10 }, { mm: null, prob: 20 }]), null);
-  assert.equal(tomorrowFromForecast([{ mm: 4, prob: 10 }, { mm: 3, prob: null }]), null);
-  assert.equal(tomorrowFromForecast([{ mm: 4, prob: 10 }]), null);
-  assert.equal(tomorrowFromForecast(null), null);
-  assert.notEqual(tomorrowFromForecast(null), 0);
+test("tomorrow is the forecast day dated tomorrow, not a fixed index", () => {
+  const days = [
+    { date: "2026-12-16", mm: 9, prob: 80 },
+    { date: "2026-12-17", mm: 4, prob: 10 },
+    { date: "2026-12-15", mm: 0, prob: 20 },
+  ];
+  assert.deepEqual(tomorrowFromForecast(days, "2026-12-15"), { mm: 0, probPct: 20 });
+  assert.equal(tomorrowFromForecast([{ date: "2026-12-16", mm: null, prob: 20 }], "2026-12-16"), null);
+  assert.equal(tomorrowFromForecast([{ date: "2026-12-16", mm: 3, prob: null }], "2026-12-16"), null);
+  assert.equal(tomorrowFromForecast([{ date: "2026-12-16", mm: 3, prob: 10 }], "2026-12-17"), null);
+  assert.equal(tomorrowFromForecast(null, "2026-12-16"), null);
+  assert.notEqual(tomorrowFromForecast(null, "2026-12-16"), 0);
+});
+
+test("previous season after 1 August 2027 is 2026-27, not the hardcoded 2025-26", () => {
+  const afterAugust = new Date("2027-08-02T12:00:00+03:00");
+  assert.equal(previousSeasonId(afterAugust), "2026-27");
+  const daily = {
+    "2025-26": { "2025-12-01": { ra: 1 } },
+    "2026-27": { "2026-12-01": { ra: 9 } },
+  };
+  assert.deepEqual(previousSeasonRa(daily, afterAugust), { "2026-12-01": 9 });
+  assert.equal(previousSeasonId(new Date("2027-07-31T12:00:00+03:00")), "2025-26");
+});
+
+test("a 366-day season keeps the final day on last and normal", () => {
+  const months: Record<number, number> = {};
+  const monthStrings: Record<string, number> = {};
+  for (let month = 1; month <= 12; month += 1) {
+    months[month] = 31;
+    monthStrings[String(month)] = 31;
+  }
+  const daily = fullSeasonNormalDaily("2027-08-01", months);
+  assert.equal(daily.length, 366);
+  const weekly = weeklyCumulative(daily, true);
+  assert.equal(weekly?.lastDay, 365);
+  assert.equal(weekly?.points.length, 54);
+  assert.equal(weekly?.points[53], daily[365]);
+  assert.notEqual(weekly?.points[53], weekly?.points[52]);
+
+  const days: { date: string; rd: number; ra: number }[] = [];
+  let cursor = "2027-08-01";
+  for (let day = 0; day < 366; day += 1) {
+    days.push({ date: cursor, rd: 0, ra: day });
+    cursor = addDays(cursor, 1);
+  }
+  assert.equal(cursor, "2028-08-01");
+  const update = seasonUpdate(121, "2027-28", days, monthStrings, null);
+  const last = update["series/121/cumulative/last"] as number[];
+  const normal = update["series/121/cumulative/normal"] as number[];
+  assert.equal(last.length, 54);
+  assert.equal(last[52], 364);
+  assert.equal(last[53], 365);
+  assert.equal(normal.length, 54);
+  assert.equal(normal[53], roundMm(daily[365]));
 });
 
 test("season starts on 1 August", () => {

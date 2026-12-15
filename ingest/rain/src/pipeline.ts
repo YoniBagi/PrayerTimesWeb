@@ -21,6 +21,7 @@ import type { ForecastData } from "./open-meteo.ts";
 import type { StationNormals } from "./normals.ts";
 import { distanceKm, stationByApiId, STATIONS, YAD_BINYAMIN } from "./stations.ts";
 import {
+  addDays,
   dayCutoffLocal,
   isRainySeasonMonth,
   jerusalemDate,
@@ -96,7 +97,11 @@ export async function buildIngestPlan(input: {
   const forecastData = settled(forecast, "open-meteo", problems);
 
   const distances = distanceByApiId(stationMeta);
-  const tomorrow = tomorrowFromForecast(forecastData?.daily ?? null);
+  const tomorrowDate = addDays(jerusalemDate(input.now), 1);
+  const tomorrow = tomorrowFromForecast(
+    forecastData ? forecastData.daily : forecastDays(input.previous.forecast),
+    tomorrowDate,
+  );
   const plans: Record<number, StationPlan> = {};
   let anyMeasurement = false;
   for (const station of STATIONS) {
@@ -334,16 +339,34 @@ function weeklyChart(input: {
     currentLastDay: current?.lastDay ?? null,
   };
   if (input.normals) {
-    const sampled = weeklyCumulative(fullSeasonNormalDaily(input.seasonStart, input.normals.months), false);
+    const sampled = weeklyCumulative(fullSeasonNormalDaily(input.seasonStart, input.normals.months), true);
     if (sampled) chart.normal = sampled.points.map((mm) => roundMm(mm));
   }
   if (input.lastByDate) {
     const year = Number(input.seasonStart.slice(0, 4));
     const lastDaily = denseSeasonMm(`${year - 1}-08-01`, `${year}-07-31`, input.lastByDate);
-    const sampled = lastDaily ? weeklyCumulative(lastDaily, false) : null;
+    const sampled = lastDaily ? weeklyCumulative(lastDaily, true) : null;
     if (sampled) chart.last = sampled.points;
   }
   return chart;
+}
+
+function forecastDays(
+  forecast: ForecastSnapshot | null,
+): { date: string; mm: number | null; prob: number | null }[] | null {
+  if (!forecast || !Array.isArray(forecast.daily)) return null;
+  const days: { date: string; mm: number | null; prob: number | null }[] = [];
+  for (const item of forecast.daily) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const row = item as { date?: JsonValue; mm?: JsonValue; prob?: JsonValue };
+    if (typeof row.date !== "string") continue;
+    days.push({
+      date: row.date,
+      mm: typeof row.mm === "number" ? row.mm : null,
+      prob: typeof row.prob === "number" ? row.prob : null,
+    });
+  }
+  return days;
 }
 
 function distanceByApiId(rows: StationMeta[] | null): Record<number, number> {

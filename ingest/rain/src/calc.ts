@@ -235,13 +235,14 @@ export function roundMm(value: number): number {
 }
 
 /**
- * `forecast.daily[1]` is tomorrow. A missing or partial day is null, never a zero placeholder.
- * A forecast of 0 mm is a real value and is kept.
+ * Tomorrow is the forecast day whose `date` equals `tomorrowDate` (Asia/Jerusalem), not a fixed index.
+ * A missing or partial day is null, never a zero placeholder. A forecast of 0 mm is a real value and is kept.
  */
 export function tomorrowFromForecast(
-  daily: readonly { mm: number | null; prob: number | null }[] | null,
+  daily: readonly { date?: string; mm: number | null; prob: number | null }[] | null,
+  tomorrowDate: string,
 ): { mm: number; probPct: number } | null {
-  const day = daily?.[1];
+  const day = daily?.find((entry) => entry.date === tomorrowDate);
   if (!day || day.mm === null || day.prob === null) return null;
   if (!Number.isFinite(day.mm) || day.mm < 0) return null;
   if (!Number.isFinite(day.prob) || day.prob < 0 || day.prob > 100) return null;

@@ -232,7 +232,9 @@
     ],
     "seriesPaths": [
      "series/121/monthly",
-     "series/121/cumulative"
+     "series/121/cumulative/current",
+     "series/121/cumulative/last",
+     "series/121/cumulative/normal"
     ]
    }
   },
@@ -316,7 +318,8 @@
    },
    "expect": {
     "seriesLast": [
-     0
+     0,
+     1.2
     ],
     "stepDays": 7,
     "seriesMonthly": [

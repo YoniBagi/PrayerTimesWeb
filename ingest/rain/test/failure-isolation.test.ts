@@ -174,8 +174,8 @@ test("summary stores station distance and tomorrow, and tomorrow is null without
         ...forecast(),
         daily: [
           { date: "2026-12-15", code: 0, mm: 9, prob: 80 },
+          { date: "2026-12-17", code: 1, mm: 8, prob: 70 },
           { date: "2026-12-16", code: 1, mm: 2.5, prob: 40 },
-          ...forecast().daily.slice(2),
         ],
       }),
     },
@@ -234,6 +234,64 @@ test("summary stores station distance and tomorrow, and tomorrow is null without
   assert.equal(partialDay.stations[74].set.distanceKm, 12.4);
 });
 
+test("a failed forecast keeps tomorrow only when the stored forecast still has tomorrow's date", async () => {
+  const sources = {
+    daily: () => Promise.reject(new Error("rain_accum timed out")),
+    recent: () => Promise.reject(new Error("xml timed out")),
+    stations: async () => [],
+    forecast: () => Promise.reject(new Error("open-meteo timed out")),
+  };
+  const matched = await buildIngestPlan({
+    now,
+    previous: {
+      ...previous(),
+      summary: {
+        121: { tomorrow: { mm: 1, probPct: 5 }, seasonToDateMm: 100 },
+        74: { tomorrow: { mm: 1, probPct: 5 }, seasonToDateMm: 80 },
+      },
+      forecast: {
+        fetchedAt: "2026-12-15T18:00:00Z",
+        status: "ok",
+        daily: [
+          { date: "2026-12-15", mm: 1, prob: 10 },
+          { date: "2026-12-17", mm: 9, prob: 90 },
+          { date: "2026-12-16", mm: 3, prob: 55 },
+        ],
+      },
+    },
+    normals,
+    sourceName: "ims-site",
+    sources,
+  });
+  assert.deepEqual(matched.stations[121].set.tomorrow, { mm: 3, probPct: 55 });
+  assert.deepEqual(matched.stations[74].set.tomorrow, { mm: 3, probPct: 55 });
+
+  const unmatched = await buildIngestPlan({
+    now,
+    previous: {
+      ...previous(),
+      summary: {
+        121: { tomorrow: { mm: 4, probPct: 10 }, seasonToDateMm: 100 },
+        74: { tomorrow: { mm: 4, probPct: 10 }, seasonToDateMm: 80 },
+      },
+      forecast: {
+        fetchedAt: "2026-12-14T18:00:00Z",
+        status: "ok",
+        daily: [
+          { date: "2026-12-14", mm: 1, prob: 10 },
+          { date: "2026-12-15", mm: 2, prob: 20 },
+        ],
+      },
+    },
+    normals,
+    sourceName: "ims-site",
+    sources,
+  });
+  assert.equal(unmatched.stations[121].set.tomorrow, null);
+  assert.notEqual(unmatched.stations[121].set.tomorrow, 0);
+  assert.equal(unmatched.stations[74].set.tomorrow, null);
+});
+
 test("cumulative written to series is weekly, with a partial tail on the latest day", async () => {
   const points: DailyPoint[] = [];
   let cursor = "2026-08-01";
@@ -264,22 +322,57 @@ test("cumulative written to series is weekly, with a partial tail on the latest 
     },
   });
   const update = planToUpdate(plan);
-  const cumulative = update["series/121/cumulative"] as {
-    stepDays: number;
-    current: number[];
-    currentLastDay: number;
-    normal: number[];
-  };
-  assert.equal(cumulative.stepDays, 7);
-  assert.deepEqual(cumulative.current, [0, 7, 10]);
-  assert.equal(cumulative.currentLastDay, 10);
-  assert.equal(cumulative.normal.length, 53);
-  assert.equal("last" in cumulative, false);
+  assert.equal(update["series/121/cumulative"], undefined);
+  assert.equal(update["series/121/cumulative/stepDays"], 7);
+  assert.deepEqual(update["series/121/cumulative/current"], [0, 7, 10]);
+  assert.equal(update["series/121/cumulative/currentLastDay"], 10);
+  assert.equal((update["series/121/cumulative/normal"] as number[]).length, 53);
+  assert.equal(update["series/121/cumulative/last"], undefined);
   assert.equal(update["summary/121/monthly"], null);
   assert.equal(update["summary/121/cumulative"], null);
   assert.equal("monthly" in plan.stations[121].set, false);
   assert.equal("cumulative" in plan.stations[121].set, false);
   assert.equal(update["summary/121/last7dMm"] !== undefined, true);
+});
+
+test("missing last or normal is left untouched on the series node", async () => {
+  const points: DailyPoint[] = [];
+  let cursor = "2026-08-01";
+  for (let day = 0; day < 11; day += 1) {
+    points.push({ date: cursor, rd: 0, ra: day, ap: day, rpp: 0, rps: 0 });
+    cursor = addDays(cursor, 1);
+  }
+  const plan = await buildIngestPlan({
+    now: new Date("2026-08-12T12:00:00+03:00"),
+    previous: previous(),
+    normals: {},
+    sourceName: "ims-site",
+    sources: {
+      daily: async () => ({
+        stations: {
+          121: { points },
+          74: { points },
+        },
+      }),
+      recent: async () => ({
+        stations: {
+          121: [{ at: "2026-08-12T11:50:00+03:00", mm: 0 }],
+          74: [{ at: "2026-08-12T11:50:00+03:00", mm: 0 }],
+        },
+      }),
+      stations: async () => [],
+      forecast: async () => forecast(),
+    },
+  });
+  const update = planToUpdate(plan);
+  assert.deepEqual(update["series/121/cumulative/current"], [0, 7, 10]);
+  assert.equal(update["series/121/cumulative/stepDays"], 7);
+  assert.equal(update["series/121/cumulative/currentLastDay"], 10);
+  assert.equal(update["series/121/cumulative/last"], undefined);
+  assert.equal(update["series/121/cumulative/normal"], undefined);
+  assert.notEqual(update["series/121/cumulative/last"], null);
+  assert.notEqual(update["series/121/cumulative/normal"], null);
+  assert.equal(update["series/121/cumulative"], undefined);
 });
 
 test("a failed source never replaces a stored total with zero", () => {

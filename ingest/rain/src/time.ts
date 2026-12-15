@@ -112,6 +112,12 @@ export function seasonIdForDate(isoDate: string): string {
   return `${startYear}-${String(startYear + 1).slice(2)}`;
 }
 
+/** Season id immediately before the season that contains `now` in Asia/Jerusalem. */
+export function previousSeasonId(now: Date): string {
+  const startYear = Number(seasonIdForDate(jerusalemDate(now)).slice(0, 4)) - 1;
+  return `${startYear}-${String(startYear + 1).slice(2)}`;
+}
+
 /** Same calendar day in the previous season. 29 Feb becomes 28 Feb. */
 export function lastSeasonCompareDate(isoDate: string): string {
   const [year, month, day] = isoDate.split("-").map(Number);

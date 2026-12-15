@@ -28,7 +28,7 @@ export async function main(argv: readonly string[], env: NodeJS.ProcessEnv): Pro
     if (!dryRun && account) {
       try {
         const db = await openDatabase(account);
-        const stored = await readPrevious(db);
+        const stored = await readPrevious(db, now);
         previous = {
           summary: stored.summary,
           raw10: stored.raw10,

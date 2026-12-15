@@ -1,6 +1,7 @@
 import { CUMULATIVE_STEP_DAYS, fullSeasonNormalDaily, roundMm, weeklyCumulative } from "./calc.ts";
 import type { ServiceAccount } from "./secrets.ts";
 import type { IngestPlan } from "./pipeline.ts";
+import { previousSeasonId } from "./time.ts";
 import type { JsonValue } from "./write-plan.ts";
 
 export const DATABASE_URL = "https://timesprayersdb.firebaseio.com";
@@ -44,7 +45,14 @@ export async function closeDatabase(): Promise<void> {
   await Promise.all(apps.map((app) => app.delete()));
 }
 
-export async function readPrevious(db: Database): Promise<{
+export function previousSeasonRa(
+  dailyBySeason: Record<string, Record<string, { ra?: number }>> | undefined,
+  now: Date,
+): Record<string, number> | null {
+  return readSeasonRa(dailyBySeason?.[previousSeasonId(now)]);
+}
+
+export async function readPrevious(db: Database, now = new Date()): Promise<{
   summary: Record<number, Record<string, JsonValue> | null>;
   raw10: Record<number, Record<string, number>>;
   forecast: Record<string, JsonValue> | null;
@@ -63,7 +71,7 @@ export async function readPrevious(db: Database): Promise<{
   for (const id of [121, 74]) {
     summary[id] = summaryRoot[String(id)] ?? null;
     raw10[id] = rawRoot[String(id)] ?? {};
-    lastSeasonRa[id] = readSeasonRa(dailyRoot[String(id)]?.["2025-26"]);
+    lastSeasonRa[id] = previousSeasonRa(dailyRoot[String(id)], now);
   }
   const computedAt = typeof value?.computedAt === "string" ? value.computedAt : null;
   return { summary, raw10, forecast, lastSeasonRa, computedAt };
@@ -102,9 +110,12 @@ export function planToUpdate(plan: IngestPlan): Record<string, unknown> {
     if (station.series?.monthly !== undefined) {
       update[`series/${id}/monthly`] = station.series.monthly === null ? null : stripNulls(station.series.monthly);
     }
-    if (station.series?.cumulative !== undefined) {
-      update[`series/${id}/cumulative`] =
-        station.series.cumulative === null ? null : stripNulls(station.series.cumulative);
+    const cumulative = station.series?.cumulative;
+    if (cumulative && typeof cumulative === "object" && !Array.isArray(cumulative)) {
+      for (const [field, value] of Object.entries(cumulative)) {
+        if (value === undefined) continue;
+        update[`series/${id}/cumulative/${field}`] = value === null ? null : stripNulls(value);
+      }
     }
     // The home card reads the whole summary node. Drop chart arrays left by older writes.
     update[`summary/${id}/monthly`] = null;
@@ -143,7 +154,7 @@ export function seasonUpdate(
   update[`series/${apiId}/cumulative/stepDays`] = CUMULATIVE_STEP_DAYS;
   const lastWeekly = weeklyCumulative(
     days.map((day) => day.ra),
-    false,
+    true,
   );
   if (lastWeekly) update[`series/${apiId}/cumulative/last`] = lastWeekly.points;
   const monthNormals: Record<number, number> = {};
@@ -157,7 +168,7 @@ export function seasonUpdate(
     monthNormals[month] = value;
   }
   if (normalsComplete && /^\d{4}-/.test(season)) {
-    const sampled = weeklyCumulative(fullSeasonNormalDaily(`${season.slice(0, 4)}-08-01`, monthNormals), false);
+    const sampled = weeklyCumulative(fullSeasonNormalDaily(`${season.slice(0, 4)}-08-01`, monthNormals), true);
     if (sampled) {
       update[`series/${apiId}/cumulative/normal`] = sampled.points.map((mm) => roundMm(mm));
     }
