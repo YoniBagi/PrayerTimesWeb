@@ -1,0 +1,213 @@
+{
+ "_note": "QA draft v4, 15.12.2026, aligned with tech-plan-rain.md: RA/AP/RPP come from IMS as-is; site values are tenths of mm; a rain day is rd>=10; last7d is the sum of the last 7 full RD days; last24h is the rolling window (t-24h, t] from the hourly XML with coverage; XML times are winter time. Example values only, not IMS data.",
+ "cases": [
+  {
+   "id": "feb29",
+   "date": "2028-02-29",
+   "expect": {
+    "lastSeasonCompareDate": "2027-02-28"
+   }
+  },
+  {
+   "id": "rolling-24h",
+   "assumption": "window is (last-24h, last], start excluded",
+   "lastMeasurementAt": "2026-12-15T22:00:00+02:00",
+   "readings": [
+    [
+     "2026-12-14T22:00:00+02:00",
+     5.0
+    ],
+    [
+     "2026-12-14T22:10:00+02:00",
+     1.0
+    ],
+    [
+     "2026-12-15T21:50:00+02:00",
+     2.0
+    ]
+   ],
+   "expect": {
+    "last24hMm": 3.0
+   }
+  },
+  {
+   "id": "above-normal",
+   "seasonNormalMm": 533.8,
+   "seasonToDateMm": 540.0,
+   "expect": {
+    "remainingToNormalMm": 0,
+    "aboveNormalMm": 6.2
+   }
+  },
+  {
+   "id": "missing-station",
+   "readings": [],
+   "expect": {
+    "seasonToDateMm": null,
+    "pctOfNormalToDate": null,
+    "rainDays": null
+   }
+  },
+  {
+   "id": "one-station-fails",
+   "stations": {
+    "121": "ok",
+    "74": "error"
+   },
+   "expect": {
+    "121.status": "ok",
+    "74.status": "error",
+    "74.seasonToDateMm": null
+   },
+   "previous": {
+    "74.seasonToDateMm": null
+   },
+   "note": "No previous value for 74, so it stays null"
+  },
+  {
+   "id": "one-station-fails-keeps-last",
+   "stations": {
+    "121": "ok",
+    "74": "error"
+   },
+   "previous": {
+    "74.seasonToDateMm": 385.5
+   },
+   "expect": {
+    "121.status": "ok",
+    "74.status": "error",
+    "74.seasonToDateMm": 385.5
+   },
+   "note": "Failed source does not overwrite daily fields; last good value kept, only status changes"
+  },
+  {
+   "id": "ims-passthrough",
+   "_why": "RA, AP, RPP are stored as IMS returned them, not recomputed",
+   "input": {
+    "RA": 123.4,
+    "AP": 150.0,
+    "RPP": 82.3
+   },
+   "expect": {
+    "seasonToDateMm": 123.4,
+    "normalToDateMm": 150.0,
+    "pctOfNormalToDate": 82.3
+   }
+  },
+  {
+   "id": "last24h-coverage",
+   "recentCollectionStartedAt": "2026-12-15T16:00:00+02:00",
+   "lastMeasurementAt": "2026-12-15T22:00:00+02:00",
+   "hourly": [
+    [
+     "2026-12-15T17:00:00+02:00",
+     0.5
+    ],
+    [
+     "2026-12-15T22:00:00+02:00",
+     1.0
+    ]
+   ],
+   "expect": {
+    "last24hMm": 1.5,
+    "last24hCoverage": "partial",
+    "uiNote": "נאסף מ-16:00 בלבד"
+   }
+  },
+  {
+   "id": "tenths-to-mm",
+   "_why": "IMS site values are in tenths of mm",
+   "input": {
+    "rd": 123,
+    "RA": 4567
+   },
+   "expect": {
+    "dayMm": 12.3,
+    "seasonToDateMm": 456.7
+   }
+  },
+  {
+   "id": "rainday-threshold-tenths",
+   "input": {
+    "rd": [
+     10,
+     9,
+     0,
+     25
+    ]
+   },
+   "expect": {
+    "rainDays": 2
+   }
+  },
+  {
+   "id": "last7d-sum-rd",
+   "_why": "7 completed IMS days, today's partial day excluded",
+   "rdTenths": {
+    "2026-12-08": 10,
+    "2026-12-09": 0,
+    "2026-12-10": 20,
+    "2026-12-11": 0,
+    "2026-12-12": 30,
+    "2026-12-13": 0,
+    "2026-12-14": 40,
+    "2026-12-15": 50
+   },
+   "today": "2026-12-15",
+   "expect": {
+    "last7dMm": 10.0
+   }
+  },
+  {
+   "id": "xml-winter-time-summer",
+   "_why": "XML times are always winter time (UTC+2); in summer 10:00 in the XML is 11:00 IDT",
+   "xmlTime": "2027-04-10 10:00",
+   "expect": {
+    "instant": "2027-04-10T08:00:00Z"
+   }
+  },
+  {
+   "id": "xml-winter-time-winter",
+   "xmlTime": "2026-12-15 10:00",
+   "expect": {
+    "instant": "2026-12-15T08:00:00Z"
+   }
+  },
+  {
+   "id": "station-mapping",
+   "expect": {
+    "hefetzHaim": {
+     "site": 69,
+     "api": 121,
+     "other": 138946
+    },
+    "kvutzatYavne": {
+     "site": 96,
+     "api": 74,
+     "other": 140198
+    }
+   }
+  },
+  {
+   "id": "day-cutoff-local",
+   "cases": [
+    [
+     "2026-12-15",
+     "08:00"
+    ],
+    [
+     "2027-04-10",
+     "09:00"
+    ],
+    [
+     "2027-03-26",
+     "09:00"
+    ],
+    [
+     "2026-10-25",
+     "08:00"
+    ]
+   ]
+  }
+ ]
+}

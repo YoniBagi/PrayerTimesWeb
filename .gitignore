@@ -1,5 +1,6 @@
 # dependencies
 /node_modules
+node_modules/
 
 # build output (deliberately NOT ignored — docs/ is published to GitHub Pages)
 /build
