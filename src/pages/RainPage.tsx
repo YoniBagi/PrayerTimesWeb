@@ -136,6 +136,7 @@ function RainBody({ rain, primary }: { rain: RainPageModel; primary: StationSumm
                 seasonDays={axis.days}
                 todayIndex={todayIndex}
                 stepDays={cumulative.stepDays}
+                currentLastDay={cumulative.currentLastDay}
                 current={cumulative.current}
                 last={cumulative.last}
                 normal={cumulative.normal}

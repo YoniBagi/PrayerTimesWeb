@@ -11,6 +11,7 @@ import {
   formatMonthShort,
   jerusalemDate,
   niceCeil,
+  type CumulativeSeriesKind,
 } from '../../logic/rainFormat';
 
 interface CumulativeProps {
@@ -18,6 +19,7 @@ interface CumulativeProps {
   seasonDays: number;
   todayIndex: number;
   stepDays: number;
+  currentLastDay: number | null;
   current: (number | null)[];
   last: (number | null)[] | null;
   normal: (number | null)[];
@@ -76,10 +78,16 @@ export function CumulativeChart(props: CumulativeProps) {
   const yOf = (value: number) => C_B - (value / yMax) * (C_B - C_T);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map(step => yMax * step);
   const months = [8, 10, 12, 2, 4, 6];
-  const currentDays = sampleDays(props.current.length, props.stepDays, props.seasonDays);
-  const normalDays = sampleDays(props.normal.length, props.stepDays, props.seasonDays);
+  const currentDays = sampleDays(
+    'current',
+    props.current.length,
+    props.stepDays,
+    props.seasonDays,
+    props.currentLastDay,
+  );
+  const normalDays = sampleDays('normal', props.normal.length, props.stepDays, props.seasonDays, null);
   const lastDays = props.last
-    ? sampleDays(props.last.length, props.stepDays, props.seasonDays)
+    ? sampleDays('last', props.last.length, props.stepDays, props.seasonDays, null)
     : null;
   const snapped = hover === null ? null : snapDay(hover, [currentDays, normalDays, lastDays ?? []]);
   const rows = snapped === null ? [] : seriesRows(props, snapped, currentDays, normalDays, lastDays);
@@ -468,11 +476,20 @@ function lastPoint(
   return null;
 }
 
-function sampleDays(length: number, stepDays: number, seasonDays: number): number[] {
+function sampleDays(
+  series: CumulativeSeriesKind,
+  length: number,
+  stepDays: number,
+  seasonDays: number,
+  currentLastDay: number | null,
+): number[] {
   return Array.from({ length }, (_, index) => cumulativeDayIndex({
+    series,
     index,
+    length,
     stepDays,
     seasonDays,
+    currentLastDay,
   }));
 }
 

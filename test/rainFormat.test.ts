@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  addDays,
   clockInJerusalem,
   cumulativeDayIndex,
+  formatChartDate,
   formatKm,
   formatMm,
   formatPercent,
@@ -35,7 +37,16 @@ const vectors = JSON.parse(readFileSync(vectorsPath, 'utf8')) as {
   };
   tomorrowLine: { cases: [{ mm: number } | null, boolean][] };
   relativeAgo: { cases: ['minutes' | 'hours', number, string, string][] };
-  cumulativeDay: { cases: [{ stepDays: number; seasonDays: number; index: number }, number][] };
+  cumulativeDay: {
+    cases: [{
+      series?: 'current' | 'last' | 'normal';
+      index: number;
+      length?: number;
+      stepDays: number;
+      seasonDays: number;
+      currentLastDay?: number | null;
+    }, number][];
+  };
 };
 
 test('shared rain-format-vectors.json', () => {
@@ -79,6 +90,23 @@ test('shared rain-format-vectors.json', () => {
   for (const [input, day] of vectors.cumulativeDay.cases) {
     assert.equal(cumulativeDayIndex(input), day);
   }
+});
+
+test('the last current point tooltip uses currentLastDay', () => {
+  const start = '2026-08-01';
+  const day = cumulativeDayIndex({
+    series: 'current',
+    index: 20,
+    length: 21,
+    stepDays: 7,
+    seasonDays: 365,
+    currentLastDay: 137,
+  });
+  const weeklySlot = 20 * 7;
+  assert.equal(day, 137);
+  assert.equal(addDays(start, day), '2026-12-16');
+  assert.equal(formatChartDate(addDays(start, day)), formatChartDate('2026-12-16'));
+  assert.notEqual(formatChartDate(addDays(start, day)), formatChartDate(addDays(start, weeklySlot)));
 });
 
 test('every interpolated rain string wraps each value in LRI and PDI', () => {

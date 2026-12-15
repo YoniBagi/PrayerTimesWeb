@@ -243,17 +243,38 @@ export type CumulativeSeriesKind = 'current' | 'last' | 'normal';
 
 /**
  * Day index since 1 August for one cumulative sample.
- * Every series uses the same map: min(index * stepDays, seasonDays - 1).
- * A missing or invalid stepDays falls back to 1. The spacing is never assumed to be 7.
+ * last and normal, and every current point except the final one, sit at
+ * min(index * stepDays, seasonDays - 1). The final current point uses
+ * currentLastDay when that value is an integer inside the season; otherwise
+ * it uses the same formula. A missing or invalid stepDays falls back to 1.
  */
 export function cumulativeDayIndex(input: {
+  series?: CumulativeSeriesKind;
   index: number;
+  length?: number;
   stepDays: number;
   seasonDays: number;
+  currentLastDay?: number | null;
 }): number {
   const step = Number.isFinite(input.stepDays) && input.stepDays >= 1 ? input.stepDays : 1;
   const lastDay = Number.isFinite(input.seasonDays) && input.seasonDays >= 1 ? input.seasonDays - 1 : 0;
-  return Math.min(input.index * step, lastDay);
+  const grid = Math.min(input.index * step, lastDay);
+  const pinned = input.currentLastDay;
+  const isFinalCurrent = input.series === 'current'
+    && input.length !== undefined
+    && input.length > 0
+    && input.index === input.length - 1;
+  if (
+    isFinalCurrent
+    && pinned !== null
+    && pinned !== undefined
+    && Number.isInteger(pinned)
+    && pinned >= 0
+    && pinned <= lastDay
+  ) {
+    return pinned;
+  }
+  return grid;
 }
 
 /** Home card teaser. Hidden unless tomorrow is present and its amount is at least 1 mm. */

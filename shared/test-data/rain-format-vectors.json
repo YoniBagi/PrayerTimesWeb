@@ -98,14 +98,21 @@
     ]
   },
   "cumulativeDay": {
-    "_rule": "day = min(index * stepDays, seasonDays - 1) for current, last, and normal",
+    "_rule": "day = min(index * stepDays, seasonDays - 1). The final current point uses currentLastDay when it is an integer in 0..seasonDays-1; otherwise the formula. last and normal always use the formula.",
     "cases": [
       [{ "stepDays": 7, "seasonDays": 365, "index": 0 }, 0],
       [{ "stepDays": 7, "seasonDays": 365, "index": 52 }, 364],
       [{ "stepDays": 7, "seasonDays": 365, "index": 53 }, 364],
       [{ "stepDays": 7, "seasonDays": 366, "index": 0 }, 0],
       [{ "stepDays": 7, "seasonDays": 366, "index": 52 }, 364],
-      [{ "stepDays": 7, "seasonDays": 366, "index": 53 }, 365]
+      [{ "stepDays": 7, "seasonDays": 366, "index": 53 }, 365],
+      [{ "series": "current", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 19, "currentLastDay": 137 }, 133],
+      [{ "series": "current", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 20, "currentLastDay": 137 }, 137],
+      [{ "series": "current", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 20, "currentLastDay": null }, 140],
+      [{ "series": "current", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 20, "currentLastDay": -1 }, 140],
+      [{ "series": "current", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 20, "currentLastDay": 365 }, 140],
+      [{ "series": "last", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 20, "currentLastDay": 137 }, 140],
+      [{ "series": "normal", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 20, "currentLastDay": 137 }, 140]
     ]
   }
 }
