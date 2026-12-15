@@ -1,50 +1,45 @@
 /**
  * Hebrew UI copy for the rain dashboard.
- *
- * The first block matches design-spec-rain.md exactly (snake_case keys shared
- * with Android strings.xml). Placeholder order is the order in that table.
- * Further keys are page labels the mockup and acceptance criteria require
- * but the shared table does not list. They stay in this file so components
- * do not hardcode Hebrew.
+ * Keys and text match the shared strings table. A key that is not in that table is not defined here.
+ * Placeholders are functions, in the same order as the table.
  */
 export const strings = {
   rain_page_title: 'גשם בנחל שורק',
   rain_nav_label: 'גשם',
   rain_home_card_title: 'גשם מתחילת העונה · חפץ חיים',
-  rain_compare_station: 'קבוצת יבנה',
   rain_percent_of_normal: (percent: string) => `${percent}% מהממוצע לתאריך`,
   rain_remaining_to_normal: 'נשאר לממוצע העונתי',
-  rain_above_normal: (mm: string) => `עברנו את הממוצע ב-\u2066${mm}\u2069 מ"מ`,
-  rain_forecast_tomorrow: (mm: string) => `צפוי גשם מחר · כ-\u2066${mm}\u2069 מ"מ`,
+  rain_above_normal: (mm: string) => `עברנו את הממוצע ב-${mm} מ"מ`,
+  rain_forecast_tomorrow: (mm: string) => `צפוי גשם מחר · כ-${mm} מ"מ`,
   rain_last_7_days: '7 ימים אחרונים',
-  rain_full_days_until: (time: string) => `ימים מלאים, עד \u2066${time}\u2069 היום`,
+  rain_full_days_until: (time: string) => `ימים מלאים, עד ${time} היום`,
   rain_full_days: 'ימים מלאים',
-  rain_collected_since: (date: string) => `נאסף מ-\u2066${date}\u2069 בלבד`,
+  rain_collected_since: (date: string) => `נאסף מ-${date} בלבד`,
   rain_partial_gap: 'חסרים נתונים לחלק מהשעות',
   rain_wet_day: 'יום רטוב',
   rain_today: 'היום',
-  rain_tomorrow: 'מחר',
   rain_now: 'עכשיו',
   rain_estimate_tag: 'הערכה',
   rain_stale: (time: string) => `לא עדכני · עודכן ${time}`,
-  rain_showing_last_saved: (time: string) => `מוצגים הנתונים האחרונים שנשמרו, מ-\u2066${time}\u2069`,
+  rain_showing_last_saved: (time: string) => `מוצגים הנתונים האחרונים שנשמרו, מ-${time}`,
   rain_no_data: 'אין נתונים כרגע',
   rain_unavailable: 'הנתונים לא זמינים כרגע',
-  rain_retry: 'נסה שוב',
+  rain_retry: 'נסו שוב',
   rain_source: 'מקור: השירות המטאורולוגי',
   rain_source_station: 'מקור: השירות המטאורולוגי, תחנת חפץ חיים',
   rain_ims_disclaimer: 'השירות המטאורולוגי אינו אחראי למידע המוצג',
   rain_unit_mm: 'מ"מ',
-
+  rain_compare_station: 'קבוצת יבנה',
+  rain_tomorrow: 'מחר',
   rain_back: 'חזרה',
   rain_refresh: 'רענון',
   rain_season_caption: 'מתחילת העונה (1.8) עד היום',
   rain_normal_to_date: (mm: string) => `ממוצע לתאריך: ${mm} מ"מ`,
   rain_season_normal: (mm: string) => `ממוצע לעונה: ${mm} מ"מ`,
   rain_last_season_line: (mm: string) => `בעונה שעברה עד היום: ${mm} מ"מ`,
-  rain_forecast_on_day: (day: string, mm: string) => `צפוי גשם ביום ${day} (כ-\u2066${mm}\u2069 מ"מ)`,
-  rain_approx_distance: (km: string) => `כ-\u2066${km}\u2069 ק"מ`,
-  rain_last_measurement: (time: string) => `מדידה אחרונה \u2066${time}\u2069`,
+  rain_forecast_on_day: (day: string, mm: string) => `צפוי גשם ביום ${day} (כ-${mm} מ"מ)`,
+  rain_approx_distance: (km: string) => `כ-${km} ק"מ`,
+  rain_last_measurement: (time: string) => `מדידה אחרונה ${time}`,
   rain_chart_cumulative: 'הצטברות בעונה',
   rain_chart_monthly: 'לפי חודש',
   rain_chart_monthly_hint: 'בפועל מול ממוצע',
@@ -66,8 +61,6 @@ export const strings = {
   rain_normals_attribution: 'ממוצעים: השירות המטאורולוגי',
   rain_forecast_attribution: 'תחזית: Open-Meteo (CC-BY 4.0)',
   rain_updated_at: (time: string) => `עודכן לאחרונה: ${time}`,
-  rain_minutes_ago: (count: number) => (count === 1 ? 'לפני דקה' : `לפני ${count} דקות`),
-  rain_hours_ago: (count: number) => (count === 1 ? 'לפני שעה' : `לפני ${count} שעות`),
   rain_yesterday_at: (time: string) => `אתמול ${time}`,
   rain_wx_clear: 'בהיר',
   rain_wx_mainly_clear: 'בהיר בעיקר',
@@ -78,5 +71,11 @@ export const strings = {
   rain_wx_rain: 'גשם',
   rain_wx_showers: 'ממטרים',
   rain_wx_snow: 'שלג',
-  rain_wx_storm: 'סופה',
+  rain_minutes_ago_one: 'לפני דקה',
+  rain_minutes_ago_two: 'לפני 2 דקות',
+  rain_minutes_ago_other: (count: number) => `לפני ${count} דקות`,
+  rain_hours_ago_one: 'לפני שעה',
+  rain_hours_ago_two: 'לפני שעתיים',
+  rain_hours_ago_other: (count: number) => `לפני ${count} שעות`,
+  rain_wx_thunder: 'סופת רעמים',
 } as const;

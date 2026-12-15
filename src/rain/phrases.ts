@@ -1,4 +1,4 @@
-import { strings } from '../strings/he';
+import { strings } from '../strings/he.ts';
 import {
   clockStamp,
   formatCount,
@@ -6,7 +6,7 @@ import {
   formatPercent,
   relativeUpdate,
   type WeatherKind,
-} from '../logic/rainFormat';
+} from '../logic/rainFormat.ts';
 
 export function mmText(value: number | null): string | null {
   const formatted = formatMm(value);
@@ -29,9 +29,9 @@ export function describeAge(iso: string | null, now: Date): string | null {
   if (!rel) return null;
   switch (rel.kind) {
     case 'minutes':
-      return strings.rain_minutes_ago(rel.count);
+      return relativeAgoPhrase('minutes', rel.count).text;
     case 'hours':
-      return strings.rain_hours_ago(rel.count);
+      return relativeAgoPhrase('hours', rel.count).text;
     case 'yesterday':
       return strings.rain_yesterday_at(rel.time);
     case 'clock':
@@ -56,12 +56,27 @@ export function describeSavedAt(iso: string | null, now: Date): string | null {
     case 'date':
       return `${rel.date} ${rel.time}`;
     case 'minutes':
-      return strings.rain_minutes_ago(rel.count);
+      return relativeAgoPhrase('minutes', rel.count).text;
     case 'hours':
-      return strings.rain_hours_ago(rel.count);
+      return relativeAgoPhrase('hours', rel.count).text;
     default:
       return null;
   }
+}
+
+/** Count 1, 2, and every other count pick the matching shared plural key. */
+export function relativeAgoPhrase(
+  unit: 'minutes' | 'hours',
+  count: number,
+): { key: string; text: string } {
+  if (unit === 'minutes') {
+    if (count === 1) return { key: 'rain_minutes_ago_one', text: strings.rain_minutes_ago_one };
+    if (count === 2) return { key: 'rain_minutes_ago_two', text: strings.rain_minutes_ago_two };
+    return { key: 'rain_minutes_ago_other', text: strings.rain_minutes_ago_other(count) };
+  }
+  if (count === 1) return { key: 'rain_hours_ago_one', text: strings.rain_hours_ago_one };
+  if (count === 2) return { key: 'rain_hours_ago_two', text: strings.rain_hours_ago_two };
+  return { key: 'rain_hours_ago_other', text: strings.rain_hours_ago_other(count) };
 }
 
 export function weatherText(kind: WeatherKind): string {
@@ -85,7 +100,7 @@ export function weatherText(kind: WeatherKind): string {
     case 'snow':
       return strings.rain_wx_snow;
     case 'storm':
-      return strings.rain_wx_storm;
+      return strings.rain_wx_thunder;
     default:
       return '';
   }

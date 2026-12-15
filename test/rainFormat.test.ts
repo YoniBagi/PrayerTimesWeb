@@ -15,6 +15,7 @@ import {
   showsTomorrowLine,
 } from '../src/logic/rainFormat.ts';
 import { parseStationSummary } from '../src/data/rain.ts';
+import { relativeAgoPhrase } from '../src/rain/phrases.ts';
 import { strings } from '../src/strings/he.ts';
 
 const vectorsPath = fileURLToPath(
@@ -33,6 +34,7 @@ const vectors = JSON.parse(readFileSync(vectorsPath, 'utf8')) as {
     ][];
   };
   tomorrowLine: { cases: [{ mm: number } | null, boolean][] };
+  relativeAgo: { cases: ['minutes' | 'hours', number, string, string][] };
 };
 
 test('shared rain-format-vectors.json', () => {
@@ -67,6 +69,11 @@ test('shared rain-format-vectors.json', () => {
   }
   for (const [tomorrow, shown] of vectors.tomorrowLine.cases) {
     assert.equal(showsTomorrowLine(tomorrow), shown);
+  }
+  for (const [unit, count, key, text] of vectors.relativeAgo.cases) {
+    const phrase = relativeAgoPhrase(unit, count);
+    assert.equal(phrase.key, key);
+    assert.equal(phrase.text, text);
   }
 });
 

@@ -85,5 +85,16 @@
       [{ "mm": 1.0 }, true],
       [null, false]
     ]
+  },
+  "relativeAgo": {
+    "_rule": "count 1 -> _one, 2 -> _two, otherwise _other",
+    "cases": [
+      ["minutes", 1, "rain_minutes_ago_one", "לפני דקה"],
+      ["minutes", 2, "rain_minutes_ago_two", "לפני 2 דקות"],
+      ["minutes", 5, "rain_minutes_ago_other", "לפני 5 דקות"],
+      ["hours", 1, "rain_hours_ago_one", "לפני שעה"],
+      ["hours", 2, "rain_hours_ago_two", "לפני שעתיים"],
+      ["hours", 5, "rain_hours_ago_other", "לפני 5 שעות"]
+    ]
   }
 }
