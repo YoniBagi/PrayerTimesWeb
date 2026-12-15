@@ -401,7 +401,7 @@ function seriesRows(
   const current = valueOnDay(props.current, currentDays, day);
   const last = props.last && lastDays ? valueOnDay(props.last, lastDays, day) : null;
   const normal = valueOnDay(props.normal, normalDays, day);
-  if (current !== null) rows.push({ color: 'var(--day-start)', text: `${props.season} ${shown(current)}` });
+  if (current !== null) rows.push({ color: 'var(--day-end)', text: `${props.season} ${shown(current)}` });
   if (last !== null) rows.push({ color: 'var(--color-tertiary)', text: `${props.lastSeason} ${shown(last)}` });
   if (normal !== null) rows.push({ color: 'var(--color-outline)', text: `${props.average} ${shown(normal)}` });
   return rows;
@@ -413,7 +413,7 @@ function monthRows(props: MonthlyProps, month: MonthBar) {
     rows.push({ color: 'var(--day-start)', text: `${props.actual} ${shown(month.actualMm)}` });
   }
   if (month.normalMm !== null) {
-    rows.push({ color: 'var(--color-outline)', text: `${props.average} ${shown(month.normalMm)}` });
+    rows.push({ color: 'var(--color-surface-high)', text: `${props.average} ${shown(month.normalMm)}` });
   }
   return rows;
 }
