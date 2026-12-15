@@ -217,34 +217,6 @@ export function formatHourLabel(instant: string): string | null {
   return clockInJerusalem(instant);
 }
 
-/**
- * Home-card teaser. Shown when the next 48 hourly amounts total at least 1 mm.
- * The amount is tomorrow's daily total when that day is at least 1 mm,
- * otherwise the 48-hour total. Null means the line stays hidden.
- */
-export function forecastTeaserMm(
-  daily: { date: string; mm: number | null }[] | null,
-  hourly: { mm: number | null }[] | null,
-  now: string,
-): number | null {
-  if (!hourly || hourly.length === 0) return null;
-  let sum = 0;
-  let any = false;
-  const hours = hourly.slice(0, 48);
-  for (const hour of hours) {
-    if (hour.mm === null || !Number.isFinite(hour.mm)) continue;
-    any = true;
-    sum += hour.mm;
-  }
-  if (!any || sum < 1) return null;
-  const today = jerusalemDate(now);
-  if (!today) return sum;
-  const tomorrow = addDays(today, 1);
-  const day = daily?.find(entry => entry.date === tomorrow);
-  if (day && day.mm !== null && Number.isFinite(day.mm) && day.mm >= 1) return day.mm;
-  return sum;
-}
-
 /** First of the next days with at least 1 mm, for the hero line. */
 export function nextRainyForecastDay(
   daily: { date: string; mm: number | null }[] | null,

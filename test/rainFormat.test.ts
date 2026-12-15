@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import {
   clockInJerusalem,
   cumulativeDayIndex,
-  forecastTeaserMm,
   formatKm,
   formatMm,
   formatPercent,
@@ -91,24 +90,6 @@ test('relative time uses the Jerusalem calendar', () => {
   });
   assert.equal(isStale('2026-12-15T16:00:00+02:00', now), false);
   assert.equal(isStale('2026-12-15T15:59:00+02:00', now), true);
-});
-
-test('home forecast teaser hides under 1 mm and prefers tomorrow', () => {
-  const now = '2026-12-15T22:00:00+02:00';
-  const daily = [
-    { date: '2026-12-15', mm: 1 },
-    { date: '2026-12-16', mm: 6.5 },
-  ];
-  const wet = Array.from({ length: 48 }, () => ({ mm: 0.2 }));
-  assert.equal(forecastTeaserMm(daily, wet, now), 6.5);
-  assert.equal(forecastTeaserMm(daily, Array.from({ length: 48 }, () => ({ mm: 0 })), now), null);
-  const later = [
-    { date: '2026-12-15', mm: 0 },
-    { date: '2026-12-16', mm: 0 },
-  ];
-  const burst = [{ mm: 2 }, ...Array.from({ length: 47 }, () => ({ mm: 0 }))];
-  assert.equal(forecastTeaserMm(later, burst, now), 2);
-  assert.equal(forecastTeaserMm(daily, [{ mm: null }], now), null);
 });
 
 test('home tomorrow line uses only the summary hint', () => {

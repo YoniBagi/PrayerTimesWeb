@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { loadRainPaths, type RainFetcher } from '../src/data/rainLoad.ts';
+import { loadRainPaths, oldestSavedStamp, type RainFetcher } from '../src/data/rainLoad.ts';
 import {
   forecastFailed,
   hasUsableSummary,
@@ -43,6 +43,55 @@ test('a thrown compare-station read stays missing and leaves station 121', async
   assert.equal(compare, null);
   assert.equal(hasUsableSummary(primary), true);
   assert.equal(primary?.seasonToDateMm, 12.5);
+});
+
+test('a thrown read keeps an expired cache and marks it stale', async () => {
+  const memory = new Map<string, string>();
+  const previous = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (key: string) => memory.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      memory.set(key, value);
+    },
+    removeItem: (key: string) => {
+      memory.delete(key);
+    },
+    clear: () => {
+      memory.clear();
+    },
+    key: (index: number) => [...memory.keys()][index] ?? null,
+    get length() {
+      return memory.size;
+    },
+  };
+  try {
+    const savedAt = 1_700_000_000_000;
+    await loadRainPaths([RAIN_SUMMARY_PRIMARY], true, savedAt, async () => ({ seasonToDateMm: 9 }));
+    const later = savedAt + 11 * 60 * 1000;
+    const loaded = await loadRainPaths(
+      [RAIN_SUMMARY_PRIMARY],
+      true,
+      later,
+      async () => {
+        throw new Error('offline');
+      },
+    );
+    assert.equal(loaded[RAIN_SUMMARY_PRIMARY].fromStaleCache, true);
+    assert.equal(loaded[RAIN_SUMMARY_PRIMARY].savedAt, savedAt);
+    assert.equal((loaded[RAIN_SUMMARY_PRIMARY].value as { seasonToDateMm: number }).seasonToDateMm, 9);
+  } finally {
+    if (previous === undefined) {
+      delete (globalThis as { localStorage?: Storage }).localStorage;
+    } else {
+      globalThis.localStorage = previous;
+    }
+  }
+});
+
+test('focus refresh ignores null savedAt from a failed read', () => {
+  const now = 5_000_000;
+  assert.equal(oldestSavedStamp([now, null, now + 1000]), now);
+  assert.equal(oldestSavedStamp([null, null]), null);
 });
 
 test('path reads start together', async () => {

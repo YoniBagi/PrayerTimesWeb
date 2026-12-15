@@ -7,6 +7,7 @@ import {
   formatChartDate,
   formatHourLabel,
   formatMm,
+  formatPercent,
   formatMonthShort,
   jerusalemDate,
   niceCeil,
@@ -421,7 +422,7 @@ function monthRows(props: MonthlyProps, month: MonthBar) {
 function hourRows(props: HourlyProps, hour: HourPoint) {
   const rows: { color: string; text: string }[] = [];
   if (hour.mm !== null) rows.push({ color: 'var(--day-start)', text: `${shown(hour.mm)} ${props.unit}` });
-  if (hour.prob !== null) rows.push({ color: 'var(--color-sun)', text: `${Math.round(hour.prob)}%` });
+  if (hour.prob !== null) rows.push({ color: 'var(--color-sun)', text: `${formatPercent(hour.prob)}%` });
   return rows;
 }
 

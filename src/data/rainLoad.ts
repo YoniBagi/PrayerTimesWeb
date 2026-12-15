@@ -5,7 +5,7 @@ const CACHE_PREFIX = 'sorek.rain.cache.v2:';
 export interface RainPathResult {
   status: 'ready' | 'error';
   value: unknown;
-  /** Kept for a cached fallback. A thrown read is a missing node, not a stale cache. */
+  /** True when the network read threw and a previously stored value is shown. */
   fromStaleCache: boolean;
   savedAt: number | null;
 }
@@ -55,9 +55,26 @@ async function loadOne(
   if (!force && cached && rainCacheIsFresh(cached.savedAt, now)) {
     return { status: 'ready', value: cached.value, fromStaleCache: false, savedAt: cached.savedAt };
   }
-  const value = await fetcher(path);
-  writeCache(path, value ?? null, now);
-  return { status: 'ready', value: value ?? null, fromStaleCache: false, savedAt: now };
+  try {
+    const value = await fetcher(path);
+    writeCache(path, value ?? null, now);
+    return { status: 'ready', value: value ?? null, fromStaleCache: false, savedAt: now };
+  } catch (error) {
+    if (cached) {
+      return { status: 'ready', value: cached.value, fromStaleCache: true, savedAt: cached.savedAt };
+    }
+    throw error;
+  }
+}
+
+/** Earliest successful save. Null stamps from a failed read are ignored. */
+export function oldestSavedStamp(savedAts: readonly (number | null)[]): number | null {
+  let oldest: number | null = null;
+  for (const stamp of savedAts) {
+    if (stamp === null) continue;
+    if (oldest === null || stamp < oldest) oldest = stamp;
+  }
+  return oldest;
 }
 
 function readCache(path: string): CacheEntry | null {

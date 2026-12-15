@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isStale } from '../logic/rainFormat';
 import { buildPreview } from '../rain/preview';
+import { oldestSavedStamp } from './rainLoad';
 import { loadRainPaths, type RainPathResult } from './rainFetch';
 import {
   forecastFailed,
@@ -107,12 +108,12 @@ function useRainLoad(paths: readonly string[]): LoadState {
     if (generation.current !== token) return;
     const primary = loaded[RAIN_SUMMARY_PRIMARY];
     const stale = primary?.fromStaleCache === true;
-    const stamps = paths.map(path => loaded[path]?.savedAt ?? 0);
+    const oldest = oldestSavedStamp(paths.map(path => loaded[path]?.savedAt ?? null));
     setResults(loaded);
     setSavedNotice(stale);
     setSavedAt(stale ? new Date().toISOString() : null);
     setStatus(hasUsableSummary(parseStationSummary(primary?.value)) ? 'ready' : 'unavailable');
-    oldestSavedAt.current = stamps.length ? Math.min(...stamps) : Date.now();
+    oldestSavedAt.current = oldest ?? Date.now();
   }, [pathsKey, previewKind, paths]);
 
   useEffect(() => {
