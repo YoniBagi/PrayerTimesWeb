@@ -77,6 +77,32 @@ test('shared rain-format-vectors.json', () => {
   }
 });
 
+test('interpolated rain strings wrap each value in LRI and PDI', () => {
+  const wrapped = (value: string) => `\u2066${value}\u2069`;
+  const amount = '12.5';
+  const time = '08:00';
+  const cases = [
+    strings.rain_above_normal(amount),
+    strings.rain_forecast_tomorrow(amount),
+    strings.rain_full_days_until(time),
+    strings.rain_collected_since(time),
+    strings.rain_showing_last_saved(time),
+    strings.rain_forecast_on_day('DAY', amount),
+    strings.rain_approx_distance('3'),
+    strings.rain_last_measurement(time),
+  ];
+  assert.equal(cases.length, 8);
+  assert.equal(cases[0].includes(wrapped(amount)), true);
+  assert.equal(cases[1].includes(wrapped(amount)), true);
+  assert.equal(cases[2].includes(wrapped(time)), true);
+  assert.equal(cases[3].includes(wrapped(time)), true);
+  assert.equal(cases[4].includes(wrapped(time)), true);
+  assert.equal(cases[5].includes(wrapped(amount)), true);
+  assert.equal(cases[5].includes(wrapped('DAY')), false);
+  assert.equal(cases[6].includes(wrapped('3')), true);
+  assert.equal(cases[7].includes(wrapped(time)), true);
+});
+
 test('relative time uses the Jerusalem calendar', () => {
   const now = '2026-12-15T22:00:00+02:00';
   assert.deepEqual(relativeUpdate('2026-12-15T21:40:00+02:00', now), {
