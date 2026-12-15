@@ -1,0 +1,6 @@
+{
+  "rain": {
+    ".read": true,
+    ".write": false
+  }
+}

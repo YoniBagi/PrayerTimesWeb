@@ -1,0 +1,23 @@
+{
+  "name": "sorek-rain-ingest",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "tsc -p tsconfig.json --noEmit && node --experimental-strip-types --test test/*.test.ts",
+    "ingest": "node --experimental-strip-types src/run.ts",
+    "seed": "node --experimental-strip-types src/seed.ts",
+    "watchdog": "node --experimental-strip-types src/watchdog.ts"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.6.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.5.4"
+  }
+}

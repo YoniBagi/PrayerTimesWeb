@@ -1,0 +1,99 @@
+# One scheduled job pulls every rain source. Minutes 7 and 37 avoid the
+# top-of-hour crowd on GitHub-hosted runners.
+# pull_request runs tests and a dry run: no RTDB write and no secrets.
+# schedule and workflow_dispatch write /rain with FIREBASE_SERVICE_ACCOUNT.
+
+name: Rain ingest
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to run
+        type: choice
+        options:
+          - ingest
+          - seed
+        default: ingest
+  pull_request:
+    paths:
+      - ingest/rain/**
+      - .github/workflows/rain-ingest.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rain-ingest-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  rain:
+    name: Rain ingest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ingest/rain/package-lock.json
+
+      - name: Install
+        working-directory: ingest/rain
+        run: npm ci
+
+      - name: Test
+        if: github.event_name == 'pull_request'
+        working-directory: ingest/rain
+        run: npm test
+
+      - name: Dry run
+        if: github.event_name == 'pull_request'
+        working-directory: ingest/rain
+        run: npm run ingest -- --dry-run
+
+      - name: Seed dry run
+        if: github.event_name == 'pull_request'
+        working-directory: ingest/rain
+        run: npm run seed -- --dry-run
+
+      - name: Ingest
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.task != 'seed')
+        working-directory: ingest/rain
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: npm run ingest
+
+      - name: Seed last season
+        if: github.event_name == 'workflow_dispatch' && inputs.task == 'seed'
+        working-directory: ingest/rain
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: npm run seed
+
+      - name: Open an issue after three failures
+        if: failure() && github.event_name != 'pull_request'
+        working-directory: ingest/rain
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INGEST_OUTCOME: failure
+        run: node --experimental-strip-types src/alert.ts
+
+      - name: Close the ingest issue after a success
+        if: success() && github.event_name != 'pull_request'
+        working-directory: ingest/rain
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INGEST_OUTCOME: success
+        run: node --experimental-strip-types src/alert.ts
