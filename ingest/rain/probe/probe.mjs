@@ -15,7 +15,7 @@
  *    Referer: https://ims.gov.il/he/CurrentDataXML
  *    The file is a <RealTimeData> document. Each <Observation> has
  *    <stn_num>, <stn_name>, <time_obs>, and <Rain> (millimetres).
- *    Stations: 121 חפץ חיים, 74 קבוצת יבנה. Six observations per station.
+ *    Stations 121 and 74. Six observations per station.
  *
  * 2. Daily / accumulated rain, from the AngularJS page
  *    https://ims.gov.il/he/AccumulatedRain
@@ -29,16 +29,17 @@
  *    A browser also sends Referer: https://ims.gov.il/he/AccumulatedRain.
  *    rain_accum JSON: data.rain_accumulated_map[YYYY-MM-DD][sid] =
  *      { RD, RA, RPP, RPS } as strings in tenths of a millimetre.
- *    Site station ids: 69 חפץ חיים, 96 קבוצת יבנה.
+ *    Site station ids: 69 and 96.
  *    rain_stations_data JSON: data["s-<n>"] = { sid, name, lat, lon, ... }.
  *
  * 3. data.gov.il CKAN, dataset a63133ab-a03a-49b6-8c1b-a5de10197a5b
- *    ("ארכיון נתונים מטאורולוגיים"). The "גשם יומי" resource id is resolved
- *    at runtime via package_show (it changes when the resource is republished).
+ *    (meteorological archive). The daily-rain resource id is resolved at
+ *    runtime via package_show, by the file name new_isr_rain_daily (the id
+ *    changes when the resource is republished).
  *    GET https://data.gov.il/api/3/action/datastore_search
  *      ?resource_id=<id>&filters={"stn_num":<id>}&limit=1
  *      &fields=stn_num,time_obs,rain_06_next
- *    Archive station ids: 138946 חפץ חיים, 140198 קבוצת יבנה.
+ *    Archive station ids: 138946 and 140198.
  *    rain_06_next is millimetres (not tenths). No API key.
  *
  * Each request is sent twice: once with a browser User-Agent, once with the
@@ -64,18 +65,9 @@ const PACKAGE_SHOW_URL =
   "https://data.gov.il/api/3/action/package_show?id=" + DATASET_ID;
 const DATASTORE_SEARCH = "https://data.gov.il/api/3/action/datastore_search";
 
-const XML_STATIONS = [
-  { id: "121", place: "חפץ חיים" },
-  { id: "74", place: "קבוצת יבנה" },
-];
-const SITE_STATIONS = [
-  { id: "69", place: "חפץ חיים" },
-  { id: "96", place: "קבוצת יבנה" },
-];
-const GOV_STATIONS = [
-  { id: 138946, place: "חפץ חיים" },
-  { id: 140198, place: "קבוצת יבנה" },
-];
+const XML_STATIONS = ["121", "74"];
+const SITE_STATIONS = ["69", "96"];
+const GOV_STATIONS = [138946, 140198];
 
 const ACCEPT_LANGUAGE = "he-IL,he;q=0.9,en-US;q=0.8,en;q=0.7";
 
@@ -252,24 +244,23 @@ function checkXml(res) {
   const obs = observations(xml);
   const parts = [];
   let ok = true;
-  for (const station of XML_STATIONS) {
-    const rows = obs.filter((row) => row.num === station.id);
+  for (const stationId of XML_STATIONS) {
+    const rows = obs.filter((row) => row.num === stationId);
     if (rows.length === 0) {
       ok = false;
-      parts.push(`missing stn_num ${station.id} (${station.place})`);
+      parts.push(`missing stn_num ${stationId}`);
       continue;
     }
     const withRain = rows.filter((row) => row.rain !== null);
     if (withRain.length === 0) {
       ok = false;
-      parts.push(`${station.id} has no Rain element`);
+      parts.push(`${stationId} has no Rain element`);
       continue;
     }
     const latest = rows[rows.length - 1];
     const rainText = latest.rain === "" ? "empty" : latest.rain;
-    parts.push(
-      `${station.id} ${latest.name || station.place} ×${rows.length} Rain=${rainText} @${latest.time || "?"}`,
-    );
+    const label = latest.name ? `${stationId} ${latest.name}` : stationId;
+    parts.push(`${label} x${rows.length} Rain=${rainText} @${latest.time || "?"}`);
   }
   return { ok, detail: parts.join("; ") };
 }
@@ -308,16 +299,16 @@ function checkRainAccum(res) {
   const day = map[latest];
   const parts = [`${dates.length} days, latest ${latest}`];
   let ok = true;
-  for (const station of SITE_STATIONS) {
-    const row = day?.[station.id];
+  for (const stationId of SITE_STATIONS) {
+    const row = day?.[stationId];
     const rd = tenthsToMm(row?.RD);
     const ra = tenthsToMm(row?.RA);
     if (!row || rd === null || ra === null) {
       ok = false;
-      parts.push(`missing ${station.id} ${station.place}`);
+      parts.push(`missing sid ${stationId}`);
       continue;
     }
-    parts.push(`${station.id} ${station.place} RD=${formatMm(rd)} RA=${formatMm(ra)} mm`);
+    parts.push(`sid ${stationId} RD=${formatMm(rd)} RA=${formatMm(ra)} mm`);
   }
   return { ok, detail: parts.join("; ") };
 }
@@ -341,20 +332,21 @@ function checkRainStations(res) {
   const parts = [`${stations.length} stations`];
   let ok = stations.length >= 20;
   if (!ok) parts[0] = `only ${stations.length} stations`;
-  for (const station of SITE_STATIONS) {
-    const row = stations.find((item) => String(item.sid) === station.id);
+  for (const stationId of SITE_STATIONS) {
+    const row = stations.find((item) => String(item.sid) === stationId);
     const name = typeof row?.name === "string" ? row.name.trim() : "";
     if (!row || !name) {
       ok = false;
-      parts.push(`missing sid ${station.id} ${station.place}`);
+      parts.push(`missing sid ${stationId}`);
       continue;
     }
-    parts.push(`sid ${station.id} ${name}`);
+    // Name is whatever the payload sent. The match is the station id.
+    parts.push(`sid ${stationId} ${name}`);
   }
   return { ok, detail: parts.join("; ") };
 }
 
-function checkCkan(res, station) {
+function checkCkan(res, stationId) {
   if (!res.transportOk) return { ok: false, detail: res.transportError || "no response" };
   const title = bodyTitle(res.body);
   if (isBlocked(res)) return { ok: false, detail: title ? `block page: ${title}` : "HTTP 403" };
@@ -371,18 +363,18 @@ function checkCkan(res, station) {
   const records = payload?.result?.records;
   const total = payload?.result?.total;
   if (!Array.isArray(records) || records.length === 0) {
-    return { ok: false, detail: `no records for stn_num ${station.id}` };
+    return { ok: false, detail: `no records for stn_num ${stationId}` };
   }
   const row = records[0];
-  if (Number(row?.stn_num) !== station.id) {
-    return { ok: false, detail: `record stn_num ${row?.stn_num} is not ${station.id}` };
+  if (Number(row?.stn_num) !== stationId) {
+    return { ok: false, detail: `record stn_num ${row?.stn_num} is not ${stationId}` };
   }
   const rain = row.rain_06_next;
   const when = row.time_obs ?? "?";
   const count = typeof total === "number" ? total : records.length;
   return {
     ok: count > 0,
-    detail: `stn ${station.id} ${station.place} records=${count} sample ${when} rain=${rain} mm`,
+    detail: `stn ${stationId} records=${count} sample ${when} rain=${rain} mm`,
   };
 }
 
@@ -446,7 +438,7 @@ function combineStationProbes(source, uaLabel, probes) {
     ? statuses[0] === "error"
       ? "—"
       : statuses[0]
-    : GOV_STATIONS.map((station, index) => `${station.id}=${statuses[index]}`).join(" ");
+    : GOV_STATIONS.map((stationId, index) => `${stationId}=${statuses[index]}`).join(" ");
   const bytes = probes.reduce((sum, probe) => sum + (probe.res.bytes || 0), 0);
   const seconds = probes.reduce((sum, probe) => sum + probe.res.seconds, 0);
   const types = [...new Set(probes.map((probe) => probe.res.contentType).filter(Boolean))];
@@ -500,10 +492,7 @@ function verdict(rows) {
   const blocked = rows.filter((row) => row.result === "blocked");
   const failed = rows.filter((row) => row.result === "failed");
   if (blocked.length === 0 && failed.length === 0) {
-    return {
-      headline: "All probed requests returned real data.",
-      hebrew: "כל הבקשות החזירו נתונים אמיתיים. אין סימן לחסימה בריצה הזו.",
-    };
+    return "All probed requests returned real data.";
   }
   const parts = [];
   if (blocked.length) {
@@ -514,13 +503,7 @@ function verdict(rows) {
   if (failed.length) {
     parts.push(`failed: ${failed.map((row) => `${row.source} (${row.ua})`).join(", ")}`);
   }
-  const hebrewBits = [];
-  if (blocked.length) hebrewBits.push(`חסימה ב-${blocked.length}`);
-  if (failed.length) hebrewBits.push(`כשל ב-${failed.length}`);
-  return {
-    headline: parts.join(". ") + ".",
-    hebrew: `יש מקורות שלא זמינים מהמכונה הזו (${hebrewBits.join(", ")}). השורות המסומנות blocked או failed בטבלה הן המקורות האלה.`,
-  };
+  return `${parts.join(". ")}. Rows marked blocked or failed are the sources that were not usable.`;
 }
 
 function annotate(rows) {
@@ -583,15 +566,11 @@ async function resolveDailyRainResource() {
   const resources = payload?.result?.resources;
   if (!Array.isArray(resources)) throw new Error("package_show has no resources");
   const match = resources.find((resource) => {
-    const name = resource?.name ?? "";
     const url = resource?.url ?? "";
-    return (
-      resource?.datastore_active === true &&
-      (name === "גשם יומי" || url.includes("new_isr_rain_daily"))
-    );
+    return resource?.datastore_active === true && url.includes("new_isr_rain_daily");
   });
-  if (!match?.id) throw new Error('datastore resource "גשם יומי" was not found');
-  return { id: match.id, name: match.name || "גשם יומי" };
+  if (!match?.id) throw new Error("daily rain datastore resource was not found");
+  return { id: match.id };
 }
 
 async function runProbe() {
@@ -637,9 +616,9 @@ async function runProbe() {
     console.log("Resolving data.gov.il daily-rain resource...");
     const resource = await resolveDailyRainResource();
     resourceId = resource.id;
-    resourceNote = `גשם יומי \`${resource.id}\``;
+    resourceNote = `daily rain \`${resource.id}\``;
   } catch (error) {
-    resourceNote = `could not resolve גשם יומי (${error.message})`;
+    resourceNote = `could not resolve daily rain (${error.message})`;
   }
 
   for (const omitUserAgent of [false, true]) {
@@ -659,10 +638,10 @@ async function runProbe() {
     }
     console.log(`Probing CKAN daily rain (${uaLabel})...`);
     const probes = [];
-    for (const station of GOV_STATIONS) {
-      const url = datastoreUrl(resourceId, station.id);
+    for (const stationId of GOV_STATIONS) {
+      const url = datastoreUrl(resourceId, stationId);
       probes.push(
-        await probeRequest(url, ckanHeaders(), omitUserAgent, (res) => checkCkan(res, station)),
+        await probeRequest(url, ckanHeaders(), omitUserAgent, (res) => checkCkan(res, stationId)),
       );
     }
     rows.push(combineStationProbes("ckan daily rain", uaLabel, probes));
@@ -672,12 +651,10 @@ async function runProbe() {
   const markdown = [
     "## IMS source probe",
     "",
-    "בדיקה האם המכונה שהריצה את ה-workflow מגיעה למקורות הגשם של השמ\"ט ושל data.gov.il, או נחסמת.",
-    "ה-job נשאר ירוק גם כשמקור חסום: הדוח הוא התוצאה.",
+    "Checks whether this machine can reach the IMS and data.gov.il rain sources, or is blocked.",
+    "The job stays green when a source is blocked. The report is the result.",
     "",
-    `**מסקנה:** ${summary.hebrew}`,
-    "",
-    `**Verdict:** ${summary.headline}`,
+    `**Verdict:** ${summary}`,
     "",
     `- When: ${when}`,
     `- Public IP: \`${ip}\``,
@@ -692,7 +669,7 @@ async function runProbe() {
     "",
     "### Requests",
     "",
-    `- \`imslasthour.xml\`: GET, stations ${XML_STATIONS.map((s) => s.id).join(" and ")} with a Rain element.`,
+    `- \`imslasthour.xml\`: GET, stations ${XML_STATIONS.join(" and ")} with a Rain element.`,
     "- `rain_accum` and `rain_stations_data`: GET, no query string, the same calls the AccumulatedRain page makes (`Accept: application/json, text/plain, */*`, `Referer: https://ims.gov.il/he/AccumulatedRain`). RD/RA in the table are millimetres (the payload stores tenths).",
     `- CKAN: GET \`datastore_search\` with \`filters={"stn_num":138946}\` and \`{"stn_num":140198}\`, \`limit=1\`. Seconds and bytes for that row are the two calls combined.`,
     "",
@@ -784,8 +761,8 @@ function selfTest() {
       ]),
     ),
   };
-  stations.data["s-69"] = { sid: "69", name: "חפץ חיים" };
-  stations.data["s-96"] = { sid: "96", name: "קבוצת יבנה" };
+  stations.data["s-69"] = { sid: "69", name: "Hafetz Haim" };
+  stations.data["s-96"] = { sid: "96", name: "Kvutzat Yavne" };
   const stationsCheck = checkRainStations({
     transportOk: true,
     status: 200,
