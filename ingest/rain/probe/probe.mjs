@@ -545,6 +545,31 @@ async function publicIp() {
   return "unknown";
 }
 
+function runnerLabel() {
+  const bits = ["RUNNER_NAME", "RUNNER_OS", "RUNNER_ARCH", "RUNNER_ENVIRONMENT", "ImageOS"].flatMap(
+    (key) => (process.env[key] ? [`${key}=${process.env[key]}`] : []),
+  );
+  return bits.length > 0 ? bits.join(", ") : "local (not GitHub Actions)";
+}
+
+async function ipPlace(ip) {
+  if (!ip || ip === "unknown") return "unknown";
+  try {
+    const res = await httpGet(
+      `https://ipinfo.io/${encodeURIComponent(ip)}/json`,
+      { Accept: "application/json" },
+      {},
+    );
+    if (res.status !== 200) return "unknown";
+    const data = parseJson(res.body);
+    const place = [data.city, data.region, data.country].filter(Boolean).join(", ");
+    const org = data.org ? ` (${data.org})` : "";
+    return place ? `${place}${org}` : "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
 async function resolveDailyRainResource() {
   const res = await httpGet(PACKAGE_SHOW_URL, ckanHeaders(), {});
   if (!res.transportOk || res.status !== 200) {
@@ -572,6 +597,8 @@ async function resolveDailyRainResource() {
 async function runProbe() {
   const when = new Date().toISOString();
   const ip = await publicIp();
+  const place = await ipPlace(ip);
+  const runner = runnerLabel();
   const rows = [];
 
   const singleSources = [
@@ -654,6 +681,8 @@ async function runProbe() {
     "",
     `- When: ${when}`,
     `- Public IP: \`${ip}\``,
+    `- IP location: ${place}`,
+    `- Runner: ${runner}`,
     `- CKAN dataset: \`${DATASET_ID}\``,
     `- CKAN resource: ${resourceNote}`,
     `- Browser User-Agent: \`${BROWSER_UA}\``,

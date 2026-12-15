@@ -1,14 +1,23 @@
-# Manual reachability check for the rain sources (task 0 of the rain dashboard).
+# Reachability check for the rain sources (task 0 of the rain dashboard).
 # IMS sometimes answers HTTP 403 via CloudFront to addresses outside Israel.
 # GitHub-hosted runners are in the US, so this has to be confirmed before ingest.
 #
-# The job stays green when a source is blocked. Read the step summary.
+# pull_request is limited to this workflow and the probe script, so opening or
+# updating the PR runs the check on a GitHub-hosted runner before merge.
+# workflow_dispatch remains for a manual rerun later.
+#
+# The probe step stays green when a source is blocked. Read the step summary.
+# The self-test step fails the job if the script's own checks break.
 # No secrets. Does not use FIREBASE_SERVICE_ACCOUNT.
 
 name: IMS source probe
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - ingest/rain/probe/**
+      - .github/workflows/ims-probe.yml
 
 permissions:
   contents: read
@@ -26,6 +35,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Self-test
+        run: node ingest/rain/probe/probe.mjs --self-test
 
       - name: Probe rain sources
         run: node ingest/rain/probe/probe.mjs
