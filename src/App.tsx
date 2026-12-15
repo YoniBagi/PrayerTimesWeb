@@ -6,6 +6,7 @@ import { PrayersPage } from './pages/PrayersPage';
 import { LessonsPage } from './pages/LessonsPage';
 import { BusinessPage } from './pages/BusinessPage';
 import { PrivacyPage } from './pages/PrivacyPage';
+import { RainPage } from './pages/RainPage';
 
 export function App() {
   return (
@@ -19,6 +20,7 @@ export function App() {
           <Route path="/lessons" element={<LessonsPage />} />
           <Route path="/business" element={<BusinessPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/rain" element={<RainPage />} />
 
           {/* Backward-compatibility redirects from old routes */}
           <Route path="/shacharit" element={<Navigate to="/prayers?kind=sahrit" replace />} />

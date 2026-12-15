@@ -6,9 +6,10 @@ interface CardProps {
   className?: string;
   onClick?: () => void;
   style?: React.CSSProperties;
+  'aria-label'?: string;
 }
 
-export function Card({ children, className, onClick, style }: CardProps) {
+export function Card({ children, className, onClick, style, 'aria-label': ariaLabel }: CardProps) {
   const cls = [
     styles.card,
     onClick ? styles['card--clickable'] : '',
@@ -23,6 +24,7 @@ export function Card({ children, className, onClick, style }: CardProps) {
         role="button"
         tabIndex={0}
         style={style}
+        aria-label={ariaLabel}
         onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && onClick()}
       >
         {children}

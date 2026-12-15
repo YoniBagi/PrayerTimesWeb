@@ -8,6 +8,7 @@ import { PageHeader, SectionHeader } from '../components/PageHeader';
 import { StatusPill } from '../components/StatusPill';
 import { Icon } from '../components/Icon';
 import { Card } from '../components/Card';
+import { RainHomeCard } from '../components/rain/RainHomeCard';
 
 export function NewsPage() {
   const newsState = useNews();
@@ -16,26 +17,28 @@ export function NewsPage() {
 
   return (
     <>
-      <LoadStateContent
-        state={newsState}
-        emptyText="אין חדשות להציג"
-        emptyMessage="הודעות ומודעות חדשות יופיעו כאן"
-        emptyIcon="newspaper"
-      >
-        {news => {
-          const articles = news.filter((n): n is Extract<NewsItem, { type: 'article' }> => n.type === 'article');
-          const images = news.filter((n): n is Extract<NewsItem, { type: 'imageOnly' }> => n.type === 'imageOnly');
-          const featured = articles[0];
-          const rest = articles.slice(1);
+      <div className={styles.page}>
+        <PageHeader
+          title="לוח המודעות"
+          subtitle="חדשות, הודעות ומודעות מהיישוב"
+        />
+        <div className={styles.sectionGap} />
+        <RainHomeCard />
+        <div className={styles.sectionGap} />
+        <LoadStateContent
+          state={newsState}
+          emptyText="אין חדשות להציג"
+          emptyMessage="הודעות ומודעות חדשות יופיעו כאן"
+          emptyIcon="newspaper"
+        >
+          {news => {
+            const articles = news.filter((n): n is Extract<NewsItem, { type: 'article' }> => n.type === 'article');
+            const images = news.filter((n): n is Extract<NewsItem, { type: 'imageOnly' }> => n.type === 'imageOnly');
+            const featured = articles[0];
+            const rest = articles.slice(1);
 
-          return (
-            <div className={styles.page}>
-              <PageHeader
-                title="לוח המודעות"
-                subtitle="חדשות, הודעות ומודעות מהיישוב"
-              />
-              <div className={styles.sectionGap} />
-
+            return (
+              <>
               {/* Featured article */}
               {featured && (
                 <FeaturedCard
@@ -79,10 +82,11 @@ export function NewsPage() {
                   </div>
                 </>
               )}
-            </div>
-          );
-        }}
-      </LoadStateContent>
+              </>
+            );
+          }}
+        </LoadStateContent>
+      </div>
 
       {/* Lightbox */}
       {lightboxUrl && (
