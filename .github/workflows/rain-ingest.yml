@@ -70,6 +70,7 @@ jobs:
 
       - name: Ingest
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.task != 'seed')
+        timeout-minutes: 6
         working-directory: ingest/rain
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -77,6 +78,7 @@ jobs:
 
       - name: Seed last season
         if: github.event_name == 'workflow_dispatch' && inputs.task == 'seed'
+        timeout-minutes: 6
         working-directory: ingest/rain
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

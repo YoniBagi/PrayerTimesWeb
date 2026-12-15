@@ -35,6 +35,14 @@ export async function openDatabase(account: ServiceAccount): Promise<Database> {
   }
 }
 
+/** Drop every Admin app so the Realtime Database socket cannot keep Node alive. */
+export async function closeDatabase(): Promise<void> {
+  const { getApps } = await import("firebase-admin/app");
+  // firebase-admin 13's App type omits delete(); the instance method still closes the RTDB socket.
+  const apps = getApps() as unknown as ReadonlyArray<{ delete: () => Promise<void> }>;
+  await Promise.all(apps.map((app) => app.delete()));
+}
+
 export async function readPrevious(db: Database): Promise<{
   summary: Record<number, Record<string, JsonValue> | null>;
   raw10: Record<number, Record<string, number>>;
