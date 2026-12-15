@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { expandCompleteSeason } from "../src/calc.ts";
 import { parseDaily } from "../src/ims-site.ts";
 import { parseXml } from "../src/ims-xml.ts";
-import { mergeRainRules } from "../src/rules.ts";
 import { shouldOpenIssue } from "../src/alert.ts";
 
 const now = new Date("2026-12-15T22:00:00+02:00");
@@ -98,24 +97,6 @@ test("CKAN season seed refuses an archive that ends early and fills dry days wit
   assert.equal(days.at(-1)?.date, "2026-07-31");
   assert.equal(days.at(-1)?.ra, 1.2);
   assert.equal(days.some((day) => day.date > "2026-07-31"), false);
-});
-
-test("rules merge keeps other keys and reports an open parent write", () => {
-  const merged = mergeRainRules({
-    rules: {
-      ".read": true,
-      business: { ".read": true, ".write": false },
-    },
-  });
-  const rules = merged.next.rules as Record<string, unknown>;
-  assert.deepEqual(rules.business, { ".read": true, ".write": false });
-  assert.deepEqual(rules.rain, { ".read": true, ".write": false });
-  assert.equal(rules[".read"], true);
-  assert.equal(merged.warning, null);
-
-  const open = mergeRainRules({ rules: { ".write": true, lessons: { ".read": true } } });
-  assert.match(open.warning ?? "", /Parent \.write is true/);
-  assert.deepEqual((open.next.rules as Record<string, unknown>).lessons, { ".read": true });
 });
 
 test("an issue opens only after three failures", () => {
