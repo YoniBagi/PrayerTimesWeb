@@ -52,7 +52,17 @@ npm run seed -- --dry-run
 
 `/rain/stations/{hafetz_haim|yavne}` stores ids, coordinates, distance, and the name returned by IMS.
 
-`/rain/summary/{121|74}`, `/rain/daily/{id}/{season}/{date}`, `/rain/raw10/{id}/{epochMinute}`, `/rain/normals/{id}/{1..12}`, and `/rain/forecast` follow the plan. Realtime Database cannot store JSON null, so a missing key means null. Cumulative series are dense number arrays indexed from 1 August. If IMS omits AP on a day, that daily record has no `ap`, and the cumulative normal line repeats the previous AP so the index stays aligned. `normalToDateMm` is still the latest AP IMS published. `raw10` is deleted after 26 hours.
+`/rain/summary/{121|74}` is the node the home card reads. It holds scalars only: `source`, `lastMeasurementAt`, `computedAt`, `status`, `seasonToDateMm`, `normalToDateMm`, `percentOfNormal`, `seasonNormalMm`, `lastSeasonToDateMm`, `remainingToNormalMm`, `aboveNormalMm`, `rainDays`, `last24hMm`, `last7dMm`, `last24hCoverage`, `recentCollectionStartedAt`, `dayCutoffLocal`, `distanceKm`, and `tomorrow`. `monthly` and `cumulative` are not written there. Each ingest update sets those two summary keys to null so an older payload cannot stay behind.
+
+`distanceKm` is the station's distance from Yad Binyamin, the same number stored on `/rain/stations/{hafetz_haim|yavne}`. It is computed from that station's coordinates. When this run has no station list, the previous summary value is kept. When neither exists the field is null, not 0.
+
+`tomorrow` is `{ mm, probPct }` from `forecast.daily[1]` (the second forecast day). `mm` is the forecast precipitation in millimetres and `probPct` is the precipitation probability from 0 to 100. Both stations receive the same object. A forecast of 0 mm is stored as 0. The field is null when the forecast is missing or day 1 has no millimetres or probability, and that null is never written as 0.
+
+`/rain/series/{121|74}` holds the chart payload, written in the same update as that station's summary. `monthly` is `[{ month, actualMm, normalMm }]`. `cumulative` is `{ stepDays: 7, current, currentLastDay, last, normal }`. Index `i` is day `i * 7` since 1 August. `current` is sampled through the latest available day, and if that day is not on a 7-day boundary its value is appended as the final point. `currentLastDay` is that day's index since 1 August so a client can place the final point. `last` and `normal` cover the full season, about 53 points, with no partial tail. `normal` is the 1991-2020 monthly normals spread across the days of each month and then sampled weekly. `normalToDateMm` on the summary is still the latest AP published by IMS.
+
+The seed writes `series/{id}/cumulative/stepDays`, `cumulative/last`, and `cumulative/normal` for the archived season and deletes leftover `monthly` and `cumulative` keys on summary. Monthly bars still sitting on summary are copied onto series. The old daily cumulative is not copied, because the series node is weekly.
+
+`/rain/daily/{id}/{season}/{date}`, `/rain/raw10/{id}/{epochMinute}`, `/rain/normals/{id}/{1..12}`, and `/rain/forecast` are unchanged. Realtime Database cannot store JSON null, so a missing key means null. If IMS omits AP on a day, that daily record has no `ap`. `raw10` is deleted after 26 hours.
 
 `status` is `ok`, `stale`, or `error` from source success and data freshness only. Partial 24-hour coverage is stored as `last24hCoverage` (and `recentCollectionStartedAt`). It does not change `status`. This package writes codes and measurements only. It does not write display sentences. Clients map `rain_collected_since` and `rain_partial_gap` in their own string files.
 
@@ -64,7 +74,7 @@ npm run seed -- --dry-run
 { "rain": { ".read": true, ".write": false } }
 ```
 
-Merge that `rain` node by hand into the existing rules in the Firebase console. Do not deploy or publish this fragment as the database rules. A full deploy would replace the rules for prayers, lessons, and businesses. No workflow and no script in this repository writes rules.
+Merge that `rain` node by hand into the existing rules in the Firebase console. The fragment does not list children. `/rain/series` stays readable and not client-writable because `.read` and `.write` on `/rain` cover every child. Do not deploy or publish this fragment as the database rules. A full deploy would replace the rules for prayers, lessons, and businesses. No workflow and no script in this repository writes rules.
 
 ## Tests
 

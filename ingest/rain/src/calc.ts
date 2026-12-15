@@ -171,6 +171,83 @@ export function monthlyActual(
   }));
 }
 
+export const CUMULATIVE_STEP_DAYS = 7;
+
+/**
+ * Sample a daily cumulative series at day 0, 7, 14, ... since 1 August.
+ * `includePartialTail` appends the latest day when it is not already on a boundary.
+ * `lastDay` is that latest day index.
+ */
+export function weeklyCumulative(
+  daily: readonly number[],
+  includePartialTail: boolean,
+): { points: number[]; lastDay: number } | null {
+  if (daily.length === 0) return null;
+  const lastDay = daily.length - 1;
+  const points: number[] = [];
+  for (let day = 0; day <= lastDay; day += CUMULATIVE_STEP_DAYS) points.push(daily[day]);
+  if (includePartialTail && lastDay % CUMULATIVE_STEP_DAYS !== 0) points.push(daily[lastDay]);
+  return { points, lastDay };
+}
+
+/** Climatological cumulative for every day from 1 August through 31 July, before weekly sampling. */
+export function fullSeasonNormalDaily(seasonStart: string, months: Record<number, number>): number[] {
+  const endYear = Number(seasonStart.slice(0, 4)) + 1;
+  const end = `${endYear}-07-31`;
+  const daily: number[] = [];
+  let running = 0;
+  let cursor = seasonStart;
+  let guard = 0;
+  while (cursor <= end && guard < 400) {
+    const month = Number(cursor.slice(5, 7));
+    const year = Number(cursor.slice(0, 4));
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const monthMm = months[month];
+    if (typeof monthMm !== "number") throw new Error(`missing normal for month ${month}`);
+    running += monthMm / daysInMonth;
+    daily.push(running);
+    cursor = addDays(cursor, 1);
+    guard += 1;
+  }
+  return daily;
+}
+
+export function denseSeasonMm(
+  start: string,
+  end: string,
+  byDate: Record<string, number>,
+): number[] | null {
+  const daily: number[] = [];
+  let cursor = start;
+  let guard = 0;
+  while (cursor <= end && guard < 400) {
+    const value = byDate[cursor];
+    if (typeof value !== "number") return null;
+    daily.push(value);
+    cursor = addDays(cursor, 1);
+    guard += 1;
+  }
+  return daily.length ? daily : null;
+}
+
+export function roundMm(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+/**
+ * `forecast.daily[1]` is tomorrow. A missing or partial day is null, never a zero placeholder.
+ * A forecast of 0 mm is a real value and is kept.
+ */
+export function tomorrowFromForecast(
+  daily: readonly { mm: number | null; prob: number | null }[] | null,
+): { mm: number; probPct: number } | null {
+  const day = daily?.[1];
+  if (!day || day.mm === null || day.prob === null) return null;
+  if (!Number.isFinite(day.mm) || day.mm < 0) return null;
+  if (!Number.isFinite(day.prob) || day.prob < 0 || day.prob > 100) return null;
+  return { mm: day.mm, probPct: day.prob };
+}
+
 export function cumulativeFromSeasonStart(
   points: readonly DailyPoint[],
   seasonStart: string,

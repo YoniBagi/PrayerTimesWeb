@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DailyPoint } from "../src/calc.ts";
 import { buildIngestPlan, type PreviousState } from "../src/pipeline.ts";
+import { planToUpdate } from "../src/rtdb.ts";
+import { distanceKm, YAD_BINYAMIN } from "../src/stations.ts";
+import { addDays } from "../src/time.ts";
 import { buildStationWrite } from "../src/write-plan.ts";
 
 const now = new Date("2026-12-15T22:00:00+02:00");
@@ -109,6 +112,10 @@ test("one station's rejected daily values do not clear the other station", async
 
   assert.equal(plan.stations[121].set.status === "error", false);
   assert.equal(plan.stations[121].set.seasonToDateMm, 40);
+  assert.equal(plan.stations[121].set.last7dMm, 1.2);
+  assert.equal("monthly" in plan.stations[121].set, false);
+  assert.equal("cumulative" in plan.stations[121].set, false);
+  assert.ok(Array.isArray(plan.stations[121].series?.monthly));
   assert.equal(plan.stations[74].set.status, "error");
   assert.equal(plan.stations[74].set.seasonToDateMm, null);
   assert.notEqual(plan.stations[74].set.seasonToDateMm, 0);
@@ -149,6 +156,130 @@ test("fresh data with partial coverage stays ok", async () => {
   assert.ok(Number(plan.stations[121].set.last24hCoverage) < 0.9);
   assert.equal(typeof plan.stations[121].set.recentCollectionStartedAt, "string");
   assert.equal(plan.failJob, false);
+});
+
+test("summary stores station distance and tomorrow, and tomorrow is null without a valid forecast", async () => {
+  const hafetz = { apiId: 121, key: "hafetz_haim", lat: 31.81, lon: 34.83 };
+  const yavne = { apiId: 74, key: "yavne", lat: 31.9, lon: 34.74 };
+  const withForecast = await buildIngestPlan({
+    now,
+    previous: previous(),
+    normals,
+    sourceName: "ims-site",
+    sources: {
+      daily: () => Promise.reject(new Error("rain_accum timed out")),
+      recent: () => Promise.reject(new Error("xml timed out")),
+      stations: async () => [hafetz, yavne],
+      forecast: async () => ({
+        ...forecast(),
+        daily: [
+          { date: "2026-12-15", code: 0, mm: 9, prob: 80 },
+          { date: "2026-12-16", code: 1, mm: 2.5, prob: 40 },
+          ...forecast().daily.slice(2),
+        ],
+      }),
+    },
+  });
+  assert.equal(withForecast.stations[121].set.distanceKm, distanceKm(YAD_BINYAMIN, hafetz));
+  assert.equal(withForecast.stations[74].set.distanceKm, distanceKm(YAD_BINYAMIN, yavne));
+  assert.deepEqual(withForecast.stations[121].set.tomorrow, { mm: 2.5, probPct: 40 });
+  assert.deepEqual(withForecast.stations[74].set.tomorrow, { mm: 2.5, probPct: 40 });
+  assert.notEqual(withForecast.stations[121].set.tomorrow, 0);
+
+  const missingForecast = await buildIngestPlan({
+    now,
+    previous: previous(),
+    normals,
+    sourceName: "ims-site",
+    sources: {
+      daily: () => Promise.reject(new Error("rain_accum timed out")),
+      recent: () => Promise.reject(new Error("xml timed out")),
+      stations: async () => [],
+      forecast: () => Promise.reject(new Error("open-meteo timed out")),
+    },
+  });
+  assert.equal(missingForecast.stations[121].set.tomorrow, null);
+  assert.notEqual(missingForecast.stations[121].set.tomorrow, 0);
+  assert.equal(missingForecast.stations[121].set.distanceKm, null);
+  assert.notEqual(missingForecast.stations[121].set.distanceKm, 0);
+
+  const partialDay = await buildIngestPlan({
+    now,
+    previous: {
+      ...previous(),
+      summary: {
+        121: { distanceKm: 3.2, seasonToDateMm: 100 },
+        74: { distanceKm: 12.4, seasonToDateMm: 80 },
+      },
+    },
+    normals,
+    sourceName: "ims-site",
+    sources: {
+      daily: () => Promise.reject(new Error("rain_accum timed out")),
+      recent: () => Promise.reject(new Error("xml timed out")),
+      stations: async () => [],
+      forecast: async () => ({
+        ...forecast(),
+        daily: [
+          { date: "2026-12-15", code: 0, mm: 1, prob: 10 },
+          { date: "2026-12-16", code: 0, mm: null, prob: 30 },
+          ...forecast().daily.slice(2),
+        ],
+      }),
+    },
+  });
+  assert.equal(partialDay.stations[121].set.tomorrow, null);
+  assert.notEqual(partialDay.stations[121].set.tomorrow, 0);
+  assert.equal(partialDay.stations[121].set.distanceKm, 3.2);
+  assert.equal(partialDay.stations[74].set.distanceKm, 12.4);
+});
+
+test("cumulative written to series is weekly, with a partial tail on the latest day", async () => {
+  const points: DailyPoint[] = [];
+  let cursor = "2026-08-01";
+  for (let day = 0; day < 11; day += 1) {
+    points.push({ date: cursor, rd: 0, ra: day, ap: day, rpp: 0, rps: 0 });
+    cursor = addDays(cursor, 1);
+  }
+  const plan = await buildIngestPlan({
+    now: new Date("2026-08-12T12:00:00+03:00"),
+    previous: previous(),
+    normals,
+    sourceName: "ims-site",
+    sources: {
+      daily: async () => ({
+        stations: {
+          121: { points },
+          74: { points: [], error: "no rows" },
+        },
+      }),
+      recent: async () => ({
+        stations: {
+          121: [{ at: "2026-08-12T11:50:00+03:00", mm: 0 }],
+          74: [{ at: "2026-08-12T11:50:00+03:00", mm: 0 }],
+        },
+      }),
+      stations: async () => [],
+      forecast: async () => forecast(),
+    },
+  });
+  const update = planToUpdate(plan);
+  const cumulative = update["series/121/cumulative"] as {
+    stepDays: number;
+    current: number[];
+    currentLastDay: number;
+    normal: number[];
+  };
+  assert.equal(cumulative.stepDays, 7);
+  assert.deepEqual(cumulative.current, [0, 7, 10]);
+  assert.equal(cumulative.currentLastDay, 10);
+  assert.equal(cumulative.normal.length, 53);
+  assert.equal("last" in cumulative, false);
+  assert.equal(update["summary/121/monthly"], null);
+  assert.equal(update["summary/121/cumulative"], null);
+  assert.equal("monthly" in plan.stations[121].set, false);
+  assert.equal("cumulative" in plan.stations[121].set, false);
+  assert.equal(update["summary/121/last7dMm"] !== undefined, true);
 });
 
 test("a failed source never replaces a stored total with zero", () => {

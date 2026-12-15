@@ -1,3 +1,4 @@
+import { CUMULATIVE_STEP_DAYS, fullSeasonNormalDaily, roundMm, weeklyCumulative } from "./calc.ts";
 import type { ServiceAccount } from "./secrets.ts";
 import type { IngestPlan } from "./pipeline.ts";
 import type { JsonValue } from "./write-plan.ts";
@@ -98,6 +99,16 @@ export function planToUpdate(plan: IngestPlan): Record<string, unknown> {
       if (value === undefined) continue;
       update[`summary/${id}/${field}`] = value === null ? null : stripNulls(value);
     }
+    if (station.series?.monthly !== undefined) {
+      update[`series/${id}/monthly`] = station.series.monthly === null ? null : stripNulls(station.series.monthly);
+    }
+    if (station.series?.cumulative !== undefined) {
+      update[`series/${id}/cumulative`] =
+        station.series.cumulative === null ? null : stripNulls(station.series.cumulative);
+    }
+    // The home card reads the whole summary node. Drop chart arrays left by older writes.
+    update[`summary/${id}/monthly`] = null;
+    update[`summary/${id}/cumulative`] = null;
     for (const [path, row] of Object.entries(station.daily)) {
       update[`daily/${id}/${path}`] = stripNulls(row);
     }
@@ -115,6 +126,50 @@ export async function applyPlan(db: Database, plan: IngestPlan): Promise<void> {
   await db.ref("/rain").update(planToUpdate(plan));
 }
 
+export function seasonUpdate(
+  apiId: number,
+  season: string,
+  days: { date: string; rd: number; ra: number }[],
+  normals: Record<string, number>,
+  previousSummary: Record<string, unknown> | null = null,
+): Record<string, unknown> {
+  const update: Record<string, unknown> = {};
+  for (const [month, mm] of Object.entries(normals)) update[`normals/${apiId}/${month}`] = mm;
+  for (const day of days) {
+    update[`daily/${apiId}/${season}/${day.date}`] = { rd: day.rd, ra: day.ra };
+  }
+  // Index i is day i*7 since 1 August. Child paths only, so a current series already stored is left in place.
+  // Older summary cumulative values are daily, so they are deleted and not copied onto the weekly node.
+  update[`series/${apiId}/cumulative/stepDays`] = CUMULATIVE_STEP_DAYS;
+  const lastWeekly = weeklyCumulative(
+    days.map((day) => day.ra),
+    false,
+  );
+  if (lastWeekly) update[`series/${apiId}/cumulative/last`] = lastWeekly.points;
+  const monthNormals: Record<number, number> = {};
+  let normalsComplete = true;
+  for (let month = 1; month <= 12; month += 1) {
+    const value = normals[String(month)];
+    if (typeof value !== "number") {
+      normalsComplete = false;
+      break;
+    }
+    monthNormals[month] = value;
+  }
+  if (normalsComplete && /^\d{4}-/.test(season)) {
+    const sampled = weeklyCumulative(fullSeasonNormalDaily(`${season.slice(0, 4)}-08-01`, monthNormals), false);
+    if (sampled) {
+      update[`series/${apiId}/cumulative/normal`] = sampled.points.map((mm) => roundMm(mm));
+    }
+  }
+  if (previousSummary && "monthly" in previousSummary && previousSummary.monthly != null) {
+    update[`series/${apiId}/monthly`] = previousSummary.monthly;
+  }
+  update[`summary/${apiId}/monthly`] = null;
+  update[`summary/${apiId}/cumulative`] = null;
+  return update;
+}
+
 export async function applySeason(
   db: Database,
   apiId: number,
@@ -122,12 +177,11 @@ export async function applySeason(
   days: { date: string; rd: number; ra: number }[],
   normals: Record<string, number>,
 ): Promise<void> {
-  const update: Record<string, unknown> = {};
-  for (const [month, mm] of Object.entries(normals)) update[`normals/${apiId}/${month}`] = mm;
-  for (const day of days) {
-    update[`daily/${apiId}/${season}/${day.date}`] = { rd: day.rd, ra: day.ra };
-  }
-  await db.ref("/rain").update(update);
+  const snapshot = await db.ref(`/rain/summary/${apiId}`).get();
+  const value = snapshot.val();
+  const previous =
+    value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+  await db.ref("/rain").update(seasonUpdate(apiId, season, days, normals, previous));
 }
 
 export async function readComputedAt(db: Database): Promise<string | null> {

@@ -8,8 +8,6 @@ export const DAILY_FIELDS = [
   "aboveNormalMm",
   "rainDays",
   "last7dMm",
-  "monthly",
-  "cumulative",
 ] as const;
 
 export const RECENT_FIELDS = [
@@ -19,7 +17,7 @@ export const RECENT_FIELDS = [
   "recentCollectionStartedAt",
 ] as const;
 
-export const LOCAL_FIELDS = ["seasonNormalMm", "dayCutoffLocal"] as const;
+export const LOCAL_FIELDS = ["seasonNormalMm", "dayCutoffLocal", "distanceKm", "tomorrow"] as const;
 
 export type DailyField = (typeof DAILY_FIELDS)[number];
 export type RecentField = (typeof RECENT_FIELDS)[number];
@@ -34,6 +32,35 @@ export interface SummarySnapshot {
 
 export interface StationWrite {
   set: Partial<Record<SummaryField, JsonValue>>;
+}
+
+export interface SeriesWrite {
+  monthly?: JsonValue;
+  cumulative?: JsonValue;
+}
+
+/**
+ * Chart arrays belong on `/rain/series`, not on the summary the home card reads.
+ * Monthly bars are unchanged, so a stale summary copy is moved.
+ * An older cumulative payload is daily, not weekly, so it is not copied.
+ */
+export function buildSeriesWrite(input: {
+  dailyOk: boolean;
+  monthly: JsonValue | undefined;
+  cumulative: JsonValue | undefined;
+  previous: SummarySnapshot | null;
+}): SeriesWrite | null {
+  const series: SeriesWrite = {};
+  if (input.dailyOk) {
+    if (input.monthly !== undefined) series.monthly = input.monthly;
+    if (input.cumulative !== undefined) series.cumulative = input.cumulative;
+  }
+  const previous = input.previous;
+  if (previous && series.monthly === undefined && "monthly" in previous) {
+    series.monthly = previous.monthly ?? null;
+  }
+  if (!("monthly" in series) && !("cumulative" in series)) return null;
+  return series;
 }
 
 export function buildStationWrite(input: {
