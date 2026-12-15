@@ -4,6 +4,8 @@ node_modules/
 
 # build output (deliberately NOT ignored — docs/ is published to GitHub Pages)
 /build
+# Firebase Hosting preview output. Do not commit.
+/preview-dist
 
 # env files (do not commit secrets)
 .env

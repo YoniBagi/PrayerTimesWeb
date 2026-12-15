@@ -1,0 +1,85 @@
+# Pull-request previews on Firebase Hosting.
+# Builds with Vite base "/" into preview-dist and deploys a preview channel
+# on timesprayersdb. channelId is never set, so this cannot target live.
+# There is no push-to-main deploy. GitHub Pages stays on docs/.
+#
+# FIREBASE_HOSTING_SERVICE_ACCOUNT is a dedicated key with only
+# roles/firebasehosting.admin. FIREBASE_SERVICE_ACCOUNT is not used here
+# because that account can write Realtime Database.
+# Fork pull requests are skipped. A missing secret skips the deploy
+# with a notice instead of failing the check.
+
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  credentials:
+    name: Check hosting credentials
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.gate.outputs.ready }}
+    steps:
+      - name: Skip when the hosting secret is missing
+        id: gate
+        env:
+          FIREBASE_HOSTING_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_HOSTING_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_HOSTING_SERVICE_ACCOUNT" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Preview deploy skipped::Repository secret FIREBASE_HOSTING_SERVICE_ACCOUNT is not set, so this pull request was not deployed to Firebase Hosting. Create a dedicated service account for project timesprayersdb with only roles/firebasehosting.admin (Firebase Hosting Admin), create a JSON key, and add it as that secret. Enable Firebase Hosting in the Firebase console if the project has never used Hosting."
+            {
+              echo "## Preview deploy skipped"
+              echo ""
+              echo "Repository secret \`FIREBASE_HOSTING_SERVICE_ACCOUNT\` is not set."
+              echo "This pull request was not deployed."
+              echo ""
+              echo "Create a dedicated service account for project \`timesprayersdb\` with only \`roles/firebasehosting.admin\` (Firebase Hosting Admin), create a JSON key, and add it as that secret. Enable Firebase Hosting in the Firebase console if the project has never used Hosting."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  preview:
+    name: Deploy Hosting preview
+    needs: credentials
+    if: needs.credentials.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build preview
+        run: npm run build:preview
+
+      - name: Deploy to Firebase Hosting preview channel
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_HOSTING_SERVICE_ACCOUNT }}
+          projectId: timesprayersdb
+          expires: 7d

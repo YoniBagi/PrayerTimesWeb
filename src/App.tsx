@@ -8,8 +8,12 @@ import { BusinessPage } from './pages/BusinessPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 
 export function App() {
+  // Pages is served from /PrayerTimesWeb/. Preview builds set Vite base to /,
+  // and the router follows that so preview URLs resolve at the site root.
+  const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
+
   return (
-    <BrowserRouter basename="/PrayerTimesWeb">
+    <BrowserRouter basename={basename}>
       <AppShell>
         <Routes>
           {/* Main tabs */}
