@@ -43,7 +43,7 @@ test('source paths stay inside the allowlist and do not subscribe', () => {
   const declared = new Set(literals.get('src/data/rainPaths.ts'));
   assert.deepEqual([...declared].sort(), [...allowed].sort());
 
-  const rainFiles = ['rain.ts', 'rainPaths.ts', 'rainFetch.ts', 'useRain.ts'];
+  const rainFiles = ['rain.ts', 'rainPaths.ts', 'rainFetch.ts', 'rainLoad.ts', 'useRain.ts'];
   for (const name of rainFiles) {
     const source = stripComments(readFileSync(join(root, 'src/data', name), 'utf8'));
     assert.equal(source.includes('onValue'), false, name);
@@ -51,7 +51,10 @@ test('source paths stay inside the allowlist and do not subscribe', () => {
     assert.equal(/\bget\s*\(/.test(source) || name !== 'rainFetch.ts', true);
   }
   const fetchSource = stripComments(readFileSync(join(root, 'src/data/rainFetch.ts'), 'utf8'));
+  const loadSource = stripComments(readFileSync(join(root, 'src/data/rainLoad.ts'), 'utf8'));
   assert.match(fetchSource, /\bget\s*\(/);
+  assert.match(loadSource, /Promise\.allSettled/);
+  assert.equal(loadSource.includes('Promise.all('), false);
 });
 
 test('cache is fresh for under 10 minutes and stale at 10 minutes', () => {

@@ -33,6 +33,7 @@ const vectors = JSON.parse(readFileSync(vectorsPath, 'utf8')) as {
       string | null,
     ][];
   };
+  tomorrowLine: { cases: [{ mm: number } | null, boolean][] };
 };
 
 test('shared rain-format-vectors.json', () => {
@@ -64,6 +65,9 @@ test('shared rain-format-vectors.json', () => {
         assert.equal(note.time, clockInJerusalem(input.recentCollectionStartedAt ?? ''));
       }
     }
+  }
+  for (const [tomorrow, shown] of vectors.tomorrowLine.cases) {
+    assert.equal(showsTomorrowLine(tomorrow), shown);
   }
 });
 

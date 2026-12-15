@@ -77,5 +77,13 @@
         "missing"
       ]
     ]
+  },
+  "tomorrowLine": {
+    "_rule": "shown only when tomorrow != null and tomorrow.mm >= 1",
+    "cases": [
+      [{ "mm": 0.9 }, false],
+      [{ "mm": 1.0 }, true],
+      [null, false]
+    ]
   }
 }
