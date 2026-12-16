@@ -84,6 +84,85 @@ export function sumRolling24h(
   return Math.round(sum * 10) / 10;
 }
 
+/** Samples older than this are dropped from raw10 and from the 24h window. */
+export const RAW10_KEEP_MS = 26 * 60 * 60 * 1000;
+
+const MINUTE_MS = 60 * 1000;
+
+export interface MergedRawSample {
+  epochMinute: number;
+  at: string;
+  mm: number;
+}
+
+/**
+ * One sample per epoch minute. A current sample replaces a stored sample on
+ * the same minute. Samples whose minute starts more than 26h before now are
+ * listed for deletion and left out of the merged window.
+ */
+export function mergeRaw10Samples(input: {
+  stored: Readonly<Record<string, number>>;
+  current: readonly { at: string; mm: number }[];
+  nowMs: number;
+  keepMs?: number;
+}): { samples: MergedRawSample[]; prunedEpochs: string[]; currentWrite: Record<string, number> } {
+  const keepMs = input.keepMs ?? RAW10_KEEP_MS;
+  const cutoffEpoch = Math.floor((input.nowMs - keepMs) / MINUTE_MS);
+  const byEpoch = new Map<number, MergedRawSample>();
+  const prunedEpochs: string[] = [];
+
+  for (const [key, mm] of Object.entries(input.stored)) {
+    const epoch = Number(key);
+    if (!Number.isFinite(epoch) || typeof mm !== "number" || !Number.isFinite(mm)) continue;
+    if (epoch < cutoffEpoch) {
+      prunedEpochs.push(key);
+      continue;
+    }
+    byEpoch.set(epoch, {
+      epochMinute: epoch,
+      at: new Date(epoch * MINUTE_MS).toISOString(),
+      mm,
+    });
+  }
+
+  const currentWrite: Record<string, number> = {};
+  for (const reading of input.current) {
+    const atMs = Date.parse(reading.at);
+    if (!Number.isFinite(atMs) || !Number.isFinite(reading.mm)) continue;
+    const epoch = Math.floor(atMs / MINUTE_MS);
+    if (epoch < cutoffEpoch) continue;
+    byEpoch.set(epoch, { epochMinute: epoch, at: reading.at, mm: reading.mm });
+    currentWrite[String(epoch)] = reading.mm;
+  }
+
+  const samples = [...byEpoch.values()].sort((a, b) => a.epochMinute - b.epochMinute);
+  return { samples, prunedEpochs, currentWrite };
+}
+
+/**
+ * ISO time of the earliest sample inside (windowEnd-24h, windowEnd].
+ * Null when the window has no sample.
+ */
+export function last24hFrom(
+  readings: readonly (readonly [string, number])[],
+  windowEnd: string,
+): string | null {
+  const end = Date.parse(windowEnd);
+  if (!Number.isFinite(end)) return null;
+  const start = end - 24 * 60 * 60 * 1000;
+  let earliestMs = Number.POSITIVE_INFINITY;
+  let earliestAt: string | null = null;
+  for (const [at] of readings) {
+    const time = Date.parse(at);
+    if (!Number.isFinite(time) || time <= start || time > end) continue;
+    if (time < earliestMs) {
+      earliestMs = time;
+      earliestAt = at;
+    }
+  }
+  return earliestAt;
+}
+
 /** Share of the 144 ten-minute slots in the 24h window that have a sample. */
 export function last24hCoverageRatio(
   readings: readonly (readonly [string, number])[],
