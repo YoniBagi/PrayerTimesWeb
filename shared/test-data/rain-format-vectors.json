@@ -1,0 +1,118 @@
+{
+  "_note": "QA draft, 15.12.2026. Same file in both repos. 'missing' means the client shows the designer's missing-value text, never 0.",
+  "formatMm": [
+    [0, "0.0"],
+    [12.34, "12.3"],
+    [12.35, "12.4"],
+    [99.94, "99.9"],
+    [99.95, "100"],
+    [100.4, "100"],
+    [100.5, "101"],
+    [533.8, "534"],
+    [null, "missing"]
+  ],
+  "formatPercent": [
+    [0, "0"],
+    [44.49, "44"],
+    [44.5, "45"],
+    [99.5, "100"],
+    [101.2, "101"],
+    [null, "missing"]
+  ],
+  "isStale": {
+    "_assumption": "stale means strictly more than 6 hours",
+    "now": "2026-12-15T22:00:00+02:00",
+    "cases": [
+      ["2026-12-15T16:01:00+02:00", false],
+      ["2026-12-15T16:00:00+02:00", false],
+      ["2026-12-15T15:59:00+02:00", true]
+    ]
+  },
+  "estimateTag": {
+    "_assumption": "ims-site is a real measurement and gets no tag",
+    "cases": [
+      ["ims", false],
+      ["ims-site", false],
+      ["openmeteo-estimate", true],
+      ["mock", true]
+    ]
+  },
+  "last24hNote": {
+    "_rule": "coverage<1 and collection started <=24h ago -> partial-start; coverage<1 and started >24h ago -> gap; coverage==1 -> none",
+    "now": "2026-12-15T22:00:00+02:00",
+    "cases": [
+      [
+        {
+          "recentCollectionStartedAt": "2026-12-15T16:00:00+02:00",
+          "last24hCoverage": 0.25
+        },
+        "נאסף מ-\u206616:00\u2069 בלבד"
+      ],
+      [
+        {
+          "recentCollectionStartedAt": "2026-12-10T16:00:00+02:00",
+          "last24hCoverage": 0.9
+        },
+        "חסרים נתונים לחלק מהשעות"
+      ],
+      [
+        {
+          "recentCollectionStartedAt": "2026-12-14T21:59:00+02:00",
+          "last24hCoverage": 0.95
+        },
+        "חסרים נתונים לחלק מהשעות"
+      ],
+      [
+        {
+          "recentCollectionStartedAt": "2026-12-10T16:00:00+02:00",
+          "last24hCoverage": 1
+        },
+        null
+      ],
+      [
+        {
+          "recentCollectionStartedAt": null,
+          "last24hCoverage": null
+        },
+        "missing"
+      ]
+    ]
+  },
+  "tomorrowLine": {
+    "_rule": "shown only when tomorrow != null and tomorrow.mm >= 1",
+    "cases": [
+      [{ "mm": 0.9 }, false],
+      [{ "mm": 1.0 }, true],
+      [null, false]
+    ]
+  },
+  "relativeAgo": {
+    "_rule": "count 1 -> _one, 2 -> _two, otherwise _other",
+    "cases": [
+      ["minutes", 1, "rain_minutes_ago_one", "לפני דקה"],
+      ["minutes", 2, "rain_minutes_ago_two", "לפני שתי דקות"],
+      ["minutes", 5, "rain_minutes_ago_other", "לפני \u20665\u2069 דקות"],
+      ["hours", 1, "rain_hours_ago_one", "לפני שעה"],
+      ["hours", 2, "rain_hours_ago_two", "לפני שעתיים"],
+      ["hours", 5, "rain_hours_ago_other", "לפני \u20665\u2069 שעות"]
+    ]
+  },
+  "cumulativeDay": {
+    "_rule": "day = min(index * stepDays, seasonDays - 1). The final current point uses currentLastDay when it is an integer in 0..seasonDays-1; otherwise the formula. last and normal always use the formula.",
+    "cases": [
+      [{ "stepDays": 7, "seasonDays": 365, "index": 0 }, 0],
+      [{ "stepDays": 7, "seasonDays": 365, "index": 52 }, 364],
+      [{ "stepDays": 7, "seasonDays": 365, "index": 53 }, 364],
+      [{ "stepDays": 7, "seasonDays": 366, "index": 0 }, 0],
+      [{ "stepDays": 7, "seasonDays": 366, "index": 52 }, 364],
+      [{ "stepDays": 7, "seasonDays": 366, "index": 53 }, 365],
+      [{ "series": "current", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 19, "currentLastDay": 137 }, 133],
+      [{ "series": "current", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 20, "currentLastDay": 137 }, 137],
+      [{ "series": "current", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 20, "currentLastDay": null }, 140],
+      [{ "series": "current", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 20, "currentLastDay": -1 }, 140],
+      [{ "series": "current", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 20, "currentLastDay": 365 }, 140],
+      [{ "series": "last", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 20, "currentLastDay": 137 }, 140],
+      [{ "series": "normal", "stepDays": 7, "seasonDays": 365, "length": 21, "index": 20, "currentLastDay": 137 }, 140]
+    ]
+  }
+}

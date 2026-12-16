@@ -1,0 +1,81 @@
+.skeleton {
+  min-height: 92px;
+}
+
+.home {
+  box-shadow: var(--shadow-md);
+  color: #fff;
+}
+
+.unavailable {
+  color: var(--color-on-surface);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  min-height: 92px;
+}
+
+.mid {
+  flex: 1;
+  min-width: 0;
+}
+
+.kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.value {
+  margin-top: 2px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.value small {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.chip {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.teaser {
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.missing {
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.estimate {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
+  font-size: 11.5px;
+  font-weight: 600;
+}
