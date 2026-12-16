@@ -43,7 +43,7 @@ npm run seed -- --dry-run
 
 ## Workflows
 
-- `rain-ingest.yml`: cron `7,37 * * * *`, one job, `timeout-minutes: 10`. `workflow_dispatch` can run `ingest` or `seed`. Pull requests that touch `ingest/rain/**` or this workflow run the tests, an ingest dry run, and a seed dry run.
+- `rain-ingest.yml`: cron lines `7,37`, `17,47`, and `27,57` (no personal access token and no external trigger), one job, `timeout-minutes: 10`. `workflow_dispatch` can run `ingest` or `seed`. Pull requests that touch `ingest/rain/**` or this workflow run the tests, an ingest dry run, and a seed dry run.
 - After three failed non-pull-request runs, the workflow opens an issue labeled `rain-ingest-broken` and closes it on the next success.
 - `rain-watchdog.yml`: hourly check of `/rain/computedAt`.
 - `rain-keepalive.yml`: weekly commit so GitHub does not disable the public-repo cron after 60 days of inactivity.
@@ -52,7 +52,7 @@ npm run seed -- --dry-run
 
 `/rain/stations/{hafetz_haim|yavne}` stores ids, coordinates, distance, and the name returned by IMS.
 
-`/rain/summary/{121|74}` is the node the home card reads. It holds scalars only: `source`, `lastMeasurementAt`, `computedAt`, `status`, `seasonToDateMm`, `normalToDateMm`, `percentOfNormal`, `seasonNormalMm`, `lastSeasonToDateMm`, `remainingToNormalMm`, `aboveNormalMm`, `rainDays`, `last24hMm`, `last7dMm`, `last24hCoverage`, `recentCollectionStartedAt`, `dayCutoffLocal`, `distanceKm`, and `tomorrow`. `monthly` and `cumulative` are not written there. Each ingest update sets those two summary keys to null so an older payload cannot stay behind.
+`/rain/summary/{121|74}` is the node the home card reads. It holds scalars only: `source`, `lastMeasurementAt`, `computedAt`, `status`, `seasonToDateMm`, `normalToDateMm`, `percentOfNormal`, `seasonNormalMm`, `lastSeasonToDateMm`, `remainingToNormalMm`, `aboveNormalMm`, `rainDays`, `last24hMm`, `last7dMm`, `last24hCoverage`, `last24hFrom`, `recentCollectionStartedAt`, `dayCutoffLocal`, `distanceKm`, and `tomorrow`. `monthly` and `cumulative` are not written there. Each ingest update sets those two summary keys to null so an older payload cannot stay behind.
 
 `distanceKm` is the station's distance from Yad Binyamin, the same number stored on `/rain/stations/{hafetz_haim|yavne}`. It is computed from that station's coordinates. When this run has no station list, the previous summary value is kept. When neither exists the field is null, not 0.
 
@@ -62,9 +62,11 @@ npm run seed -- --dry-run
 
 The seed writes `series/{id}/cumulative/stepDays`, `cumulative/last`, and `cumulative/normal` for the archived season and deletes leftover `monthly` and `cumulative` keys on summary. Monthly bars still sitting on summary are copied onto series. The old daily cumulative is not copied, because the series node is weekly.
 
-`/rain/daily/{id}/{season}/{date}`, `/rain/raw10/{id}/{epochMinute}`, `/rain/normals/{id}/{1..12}`, and `/rain/forecast` are unchanged. Realtime Database cannot store JSON null, so a missing key means null. If IMS omits AP on a day, that daily record has no `ap`. `raw10` is deleted after 26 hours.
+`/rain/daily/{id}/{season}/{date}`, `/rain/raw10/{id}/{epochMinute}`, `/rain/normals/{id}/{1..12}`, and `/rain/forecast` are unchanged. Realtime Database cannot store JSON null, so a missing key means null. If IMS omits AP on a day, that daily record has no `ap`. `raw10` is deleted after 26 hours. Clients never read `raw10`.
 
-`status` is `ok`, `stale`, or `error` from source success and data freshness only. Partial 24-hour coverage is stored as `last24hCoverage` (and `recentCollectionStartedAt`). It does not change `status`. This package writes codes and measurements only. It does not write display sentences. Clients map `rain_collected_since` and `rain_partial_gap` in their own string files.
+`last24hMm` and `last24hCoverage` are computed from stored `raw10/{id}` merged with the current `imslasthour` samples. The key is the epoch minute. The current sample wins when both have that minute, so a minute is never added twice. Samples older than 26 hours are dropped before the sum. The window is `(lastMeasurementAt - 24h, lastMeasurementAt]`. `last24hFrom` is the ISO timestamp of the earliest sample in that window, or null when the window is empty.
+
+`status` is `ok`, `stale`, or `error` from source success and data freshness only. Partial 24-hour coverage does not change `status`. This package writes codes and measurements only. It does not write display sentences. Clients show the millimetre number when `last24hCoverage` is at least 0.9, and otherwise `rain_partial_value` with `rain_partial_since` or `rain_partial_gap`.
 
 ## Realtime Database rules
 

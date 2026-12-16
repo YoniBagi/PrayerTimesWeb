@@ -63,6 +63,36 @@
   font-weight: 500;
 }
 
+.day {
+  margin-top: 8px;
+}
+
+.dayLabel {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.dayValue {
+  margin-top: 2px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.dayValue small {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.dayNote {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
 .missing {
   margin-top: 2px;
   font-size: 16px;

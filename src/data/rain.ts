@@ -37,6 +37,7 @@ export interface StationSummary {
   last24hMm: number | null;
   last7dMm: number | null;
   last24hCoverage: number | null;
+  last24hFrom: string | null;
   recentCollectionStartedAt: string | null;
   dayCutoffLocal: string | null;
   distanceKm: number | null;
@@ -125,6 +126,7 @@ export function parseStationSummary(value: unknown): StationSummary | null {
     last24hMm: num(row.last24hMm),
     last7dMm: num(row.last7dMm),
     last24hCoverage: num(row.last24hCoverage),
+    last24hFrom: str(row.last24hFrom),
     recentCollectionStartedAt: str(row.recentCollectionStartedAt),
     dayCutoffLocal: str(row.dayCutoffLocal),
     distanceKm: num(row.distanceKm),
