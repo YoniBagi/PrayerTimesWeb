@@ -4,7 +4,7 @@ import { imsApiUnavailable } from "./ims-api.ts";
 import { fetchRecent } from "./ims-xml.ts";
 import { fetchForecast } from "./open-meteo.ts";
 import type { IngestSources } from "./pipeline.ts";
-import { jerusalemDate } from "./time.ts";
+import { addDays, jerusalemDate } from "./time.ts";
 
 export function createSources(env: NodeJS.ProcessEnv, now: Date): IngestSources {
   const dailyName = env.RAIN_DAILY_PROVIDER || "ims-site";
@@ -74,7 +74,7 @@ function mockForecast(now: Date) {
   return {
     fetchedAt: now.toISOString(),
     daily: Array.from({ length: 7 }, (_, index) => ({
-      date: day,
+      date: addDays(day, index),
       code: 0,
       mm: index === 0 ? 0 : 1,
       prob: 10,

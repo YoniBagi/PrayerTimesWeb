@@ -189,6 +189,149 @@
    }
   },
   {
+   "id": "series-node",
+   "_why": "monthly and cumulative move to /rain/series so a /rain/summary read stays small. last7dMm stays on summary. Index 0 of each cumulative array is 1 August.",
+   "stationId": 121,
+   "summary": {
+    "last7dMm": 4.2,
+    "seasonToDateMm": 12,
+    "status": "ok"
+   },
+   "series": {
+    "monthly": [
+     {
+      "month": 8,
+      "actualMm": 1.5,
+      "normalMm": 0.4
+     }
+    ],
+    "cumulative": {
+     "current": [
+      0,
+      1.5
+     ],
+     "last": [
+      0,
+      0.2
+     ],
+     "normal": [
+      0.1,
+      0.3
+     ]
+    }
+   },
+   "expect": {
+    "summaryPaths": [
+     "summary/121/last7dMm",
+     "summary/121/seasonToDateMm",
+     "summary/121/status"
+    ],
+    "deletedSummaryPaths": [
+     "summary/121/monthly",
+     "summary/121/cumulative"
+    ],
+    "seriesPaths": [
+     "series/121/monthly",
+     "series/121/cumulative/current",
+     "series/121/cumulative/last",
+     "series/121/cumulative/normal"
+    ]
+   }
+  },
+  {
+   "id": "series-stale-summary",
+   "_why": "A failed daily source still moves monthly bars off summary. The old daily cumulative is deleted from summary and is not copied, because series cumulative is weekly.",
+   "previous": {
+    "seasonToDateMm": 40,
+    "monthly": [
+     {
+      "month": 12,
+      "actualMm": 8,
+      "normalMm": 20
+     }
+    ],
+    "cumulative": {
+     "current": [
+      3,
+      4
+     ],
+     "normal": [
+      1,
+      2
+     ]
+    }
+   },
+   "expect": {
+    "monthly": [
+     {
+      "month": 12,
+      "actualMm": 8,
+      "normalMm": 20
+     }
+    ],
+    "deletedSummaryPaths": [
+     "summary/121/monthly",
+     "summary/121/cumulative"
+    ]
+   }
+  },
+  {
+   "id": "series-seed",
+   "_why": "Seed writes weekly cumulative.last (index i is day i*7 since 1 August) plus stepDays, and removes stale monthly and cumulative from summary. Monthly bars still on summary are copied. The old daily cumulative is not copied.",
+   "stationId": 121,
+   "season": "2025-26",
+   "days": [
+    {
+     "date": "2025-08-01",
+     "rd": 0,
+     "ra": 0
+    },
+    {
+     "date": "2025-08-02",
+     "rd": 1.2,
+     "ra": 1.2
+    }
+   ],
+   "normals": {
+    "8": 0.4
+   },
+   "previousSummary": {
+    "seasonToDateMm": 10,
+    "monthly": [
+     {
+      "month": 12,
+      "actualMm": 40,
+      "normalMm": 100
+     }
+    ],
+    "cumulative": {
+     "current": [
+      10
+     ],
+     "last": [
+      1
+     ],
+     "normal": [
+      8
+     ]
+    }
+   },
+   "expect": {
+    "seriesLast": [
+     0,
+     1.2
+    ],
+    "stepDays": 7,
+    "seriesMonthly": [
+     {
+      "month": 12,
+      "actualMm": 40,
+      "normalMm": 100
+     }
+    ]
+   }
+  },
+  {
    "id": "day-cutoff-local",
    "cases": [
     [

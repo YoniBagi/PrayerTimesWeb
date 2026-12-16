@@ -1,12 +1,18 @@
 import {
   countRainDays,
+  CUMULATIVE_STEP_DAYS,
   cumulativeFromSeasonStart,
+  denseSeasonMm,
+  fullSeasonNormalDaily,
   last7PublishedMm,
   last24hCoverageRatio,
   latestPoint,
   monthlyActual,
   remainingAndAbove,
+  roundMm,
   sumRolling24h,
+  tomorrowFromForecast,
+  weeklyCumulative,
   type DailyPoint,
 } from "./calc.ts";
 import type { DailyParse, StationMeta } from "./ims-site.ts";
@@ -15,6 +21,7 @@ import type { ForecastData } from "./open-meteo.ts";
 import type { StationNormals } from "./normals.ts";
 import { distanceKm, stationByApiId, STATIONS, YAD_BINYAMIN } from "./stations.ts";
 import {
+  addDays,
   dayCutoffLocal,
   isRainySeasonMonth,
   jerusalemDate,
@@ -23,9 +30,11 @@ import {
 } from "./time.ts";
 import {
   buildForecastWrite,
+  buildSeriesWrite,
   buildStationWrite,
   type ForecastSnapshot,
   type JsonValue,
+  type SeriesWrite,
   type SummaryField,
   type SummarySnapshot,
 } from "./write-plan.ts";
@@ -48,6 +57,7 @@ export interface PreviousState {
 
 export interface StationPlan {
   set: Partial<Record<SummaryField, JsonValue>>;
+  series: SeriesWrite | null;
   daily: Record<string, { rd: number | null; ra: number | null; ap: number | null; rpp: number | null; rps: number | null }>;
   raw10: Record<string, number>;
   deleteRaw10: string[];
@@ -86,6 +96,12 @@ export async function buildIngestPlan(input: {
   const stationMeta = settled(stations, "rain_stations_data", problems);
   const forecastData = settled(forecast, "open-meteo", problems);
 
+  const distances = distanceByApiId(stationMeta);
+  const tomorrowDate = addDays(jerusalemDate(input.now), 1);
+  const tomorrow = tomorrowFromForecast(
+    forecastData ? forecastData.daily : forecastDays(input.previous.forecast),
+    tomorrowDate,
+  );
   const plans: Record<number, StationPlan> = {};
   let anyMeasurement = false;
   for (const station of STATIONS) {
@@ -99,6 +115,8 @@ export async function buildIngestPlan(input: {
       recent: recentParse?.stations[station.apiId] ?? null,
       recentSourceOk: recentParse !== null,
       sourceName: input.sourceName,
+      distanceKm: distances[station.apiId] ?? null,
+      tomorrow,
     });
     plans[station.apiId] = plan;
     problems.push(...plan.problems.map((problem) => `station ${station.apiId}: ${problem}`));
@@ -153,6 +171,8 @@ function planStation(input: {
   recent: XmlReading[] | null;
   recentSourceOk: boolean;
   sourceName: string;
+  distanceKm: number | null;
+  tomorrow: { mm: number; probPct: number } | null;
 }): StationPlan {
   const problems: string[] = [];
   const previous = input.previous.summary[input.apiId] ?? null;
@@ -224,14 +244,6 @@ function planStation(input: {
     next.aboveNormalMm = remaining?.aboveNormalMm ?? null;
     next.rainDays = rainDays;
     next.last7dMm = last7dMm;
-    next.monthly = (monthly as JsonValue) ?? null;
-    if (cumulative) {
-      next.cumulative = {
-        current: cumulative.current,
-        normal: cumulative.normal,
-        ...(cumulative.last ? { last: cumulative.last } : {}),
-      };
-    }
   }
   if (recentOk && lastReading) {
     next.lastMeasurementAt = lastReading.at;
@@ -241,6 +253,10 @@ function planStation(input: {
   }
   if (input.normals) next.seasonNormalMm = input.normals.annualMm;
   next.dayCutoffLocal = dayCutoffLocal(jerusalemDate(input.now));
+  const previousDistance = previous?.distanceKm;
+  next.distanceKm =
+    input.distanceKm ?? (typeof previousDistance === "number" ? previousDistance : null);
+  next.tomorrow = input.tomorrow;
   if (dailyOk || recentOk) next.computedAt = input.now.toISOString();
 
   const write = buildStationWrite({
@@ -249,6 +265,19 @@ function planStation(input: {
     recentOk,
     status,
     next,
+  });
+  const series = buildSeriesWrite({
+    dailyOk,
+    monthly: dailyOk && monthly ? (monthly as JsonValue) : undefined,
+    cumulative: dailyOk && cumulative && seasonStart
+      ? weeklyChart({
+          currentDaily: cumulative.current,
+          seasonStart,
+          normals: input.normals,
+          lastByDate: input.previous.lastSeasonRa[input.apiId] ?? null,
+        })
+      : undefined,
+    previous,
   });
 
   const raw = raw10Plan(input.apiId, readings, input.previous.raw10[input.apiId] ?? {}, input.now, recentOk);
@@ -269,6 +298,7 @@ function planStation(input: {
 
   return {
     set: write.set,
+    series,
     daily: dailyRecords,
     raw10: raw.set,
     deleteRaw10: raw.deleteKeys,
@@ -294,6 +324,59 @@ function dailyDataIsStale(latestDate: string, now: Date): boolean {
 function recentDataIsStale(lastInstant: string, now: Date): boolean {
   if (!isRainySeasonMonth(now)) return false;
   return now.getTime() - Date.parse(lastInstant) > 3 * 60 * 60 * 1000;
+}
+
+function weeklyChart(input: {
+  currentDaily: number[];
+  seasonStart: string;
+  normals: StationNormals | null;
+  lastByDate: Record<string, number> | null;
+}): JsonValue {
+  const current = weeklyCumulative(input.currentDaily, true);
+  const chart: { [key: string]: JsonValue } = {
+    stepDays: CUMULATIVE_STEP_DAYS,
+    current: current?.points ?? [],
+    currentLastDay: current?.lastDay ?? null,
+  };
+  if (input.normals) {
+    const sampled = weeklyCumulative(fullSeasonNormalDaily(input.seasonStart, input.normals.months), true);
+    if (sampled) chart.normal = sampled.points.map((mm) => roundMm(mm));
+  }
+  if (input.lastByDate) {
+    const year = Number(input.seasonStart.slice(0, 4));
+    const lastDaily = denseSeasonMm(`${year - 1}-08-01`, `${year}-07-31`, input.lastByDate);
+    const sampled = lastDaily ? weeklyCumulative(lastDaily, true) : null;
+    if (sampled) chart.last = sampled.points;
+  }
+  return chart;
+}
+
+function forecastDays(
+  forecast: ForecastSnapshot | null,
+): { date: string; mm: number | null; prob: number | null }[] | null {
+  if (!forecast || !Array.isArray(forecast.daily)) return null;
+  const days: { date: string; mm: number | null; prob: number | null }[] = [];
+  for (const item of forecast.daily) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const row = item as { date?: JsonValue; mm?: JsonValue; prob?: JsonValue };
+    if (typeof row.date !== "string") continue;
+    days.push({
+      date: row.date,
+      mm: typeof row.mm === "number" ? row.mm : null,
+      prob: typeof row.prob === "number" ? row.prob : null,
+    });
+  }
+  return days;
+}
+
+function distanceByApiId(rows: StationMeta[] | null): Record<number, number> {
+  const distances: Record<number, number> = {};
+  if (!rows) return distances;
+  for (const row of rows) {
+    if (!stationByApiId(row.apiId)) continue;
+    distances[row.apiId] = distanceKm(YAD_BINYAMIN, row);
+  }
+  return distances;
 }
 
 function withNormals(
@@ -375,8 +458,10 @@ function formatSample(
         `last24hCoverage=${show(set.last24hCoverage)}`,
         `rainDays=${show(set.rainDays)}`,
         `lastSeasonToDateMm=${show(set.lastSeasonToDateMm)}`,
-        `cumulativeDays=${cumulativeDays(set.cumulative)}`,
+        `cumulativeDays=${cumulativeDays(plans[id]?.series?.cumulative)}`,
         `dayCutoff=${show(set.dayCutoffLocal)}`,
+        `distanceKm=${show(set.distanceKm)}`,
+        `tomorrow=${tomorrowLabel(set.tomorrow)}`,
         `source=${show(set.source)}`,
       ].join(" "),
     );
@@ -394,6 +479,13 @@ function cumulativeDays(value: JsonValue | undefined): string {
   if (!value || typeof value !== "object" || Array.isArray(value)) return "null";
   const current = (value as { current?: unknown }).current;
   return Array.isArray(current) ? String(current.length) : "null";
+}
+
+function tomorrowLabel(value: JsonValue | undefined): string {
+  if (value === undefined) return "unchanged";
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return show(value);
+  const row = value as { mm?: JsonValue; probPct?: JsonValue };
+  return `${show(row.mm)}mm/${show(row.probPct)}%`;
 }
 
 function show(value: unknown): string {
