@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { expandCompleteSeason } from "../src/calc.ts";
 import { parseDaily } from "../src/ims-site.ts";
-import { parseXml } from "../src/ims-xml.ts";
 import { shouldOpenIssue } from "../src/alert.ts";
 
 const now = new Date("2026-12-15T22:00:00+02:00");
@@ -60,20 +59,6 @@ test("rain_accum converts tenths, keeps percent, and rejects a decrease or a fut
       ),
     /future/,
   );
-});
-
-test("xml keeps both stations and treats winter time as UTC+2", () => {
-  const xml = `<?xml version="1.0"?>
-<RealTimeData>
-  <Observation><stn_num>121</stn_num><time_obs>2026-12-15T22:00:00</time_obs><Rain>1.5</Rain></Observation>
-  <Observation><stn_num>74</stn_num><time_obs>2026-12-15T22:00:00</time_obs><Rain>0</Rain></Observation>
-  <Observation><stn_num>54</stn_num><time_obs>2026-12-15T22:00:00</time_obs><Rain>9</Rain></Observation>
-</RealTimeData>`;
-  const parsed = parseXml(xml);
-  assert.equal(parsed.stations[121][0].mm, 1.5);
-  assert.equal(parsed.stations[121][0].at, "2026-12-15T20:00:00Z");
-  assert.equal(parsed.stations[74][0].mm, 0);
-  assert.equal(parsed.stations[54], undefined);
 });
 
 test("CKAN season seed refuses an archive that ends early and fills dry days with zero", () => {

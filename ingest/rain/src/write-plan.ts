@@ -8,22 +8,15 @@ export const DAILY_FIELDS = [
   "aboveNormalMm",
   "rainDays",
   "last7dMm",
-] as const;
-
-export const RECENT_FIELDS = [
-  "lastMeasurementAt",
-  "last24hMm",
-  "last24hCoverage",
-  "last24hFrom",
-  "recentCollectionStartedAt",
+  "lastRainDayMm",
+  "lastRainDayDate",
 ] as const;
 
 export const LOCAL_FIELDS = ["seasonNormalMm", "dayCutoffLocal", "distanceKm", "tomorrow"] as const;
 
 export type DailyField = (typeof DAILY_FIELDS)[number];
-export type RecentField = (typeof RECENT_FIELDS)[number];
 export type LocalField = (typeof LOCAL_FIELDS)[number];
-export type SummaryField = DailyField | RecentField | LocalField | "status" | "computedAt";
+export type SummaryField = DailyField | LocalField | "status" | "computedAt";
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
@@ -67,15 +60,13 @@ export function buildSeriesWrite(input: {
 export function buildStationWrite(input: {
   previous: SummarySnapshot | null;
   dailyOk: boolean;
-  recentOk: boolean;
   status: "ok" | "stale" | "error";
   next: Partial<Record<SummaryField, JsonValue>>;
 }): StationWrite {
   const set: Partial<Record<SummaryField, JsonValue>> = { status: input.status };
   copyGroup(set, input.next, input.previous, DAILY_FIELDS, input.dailyOk);
-  copyGroup(set, input.next, input.previous, RECENT_FIELDS, input.recentOk);
   copyGroup(set, input.next, input.previous, LOCAL_FIELDS, true);
-  if (input.dailyOk || input.recentOk) {
+  if (input.dailyOk) {
     if ("computedAt" in input.next) set.computedAt = input.next.computedAt ?? null;
   } else if (!input.previous) {
     set.computedAt = null;

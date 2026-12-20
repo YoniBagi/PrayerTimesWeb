@@ -23,7 +23,9 @@ export function buildPreview(kind: string, now: Date): PreviewNodes | null {
   const elapsed = Math.max(1, Math.min(axis.days, diffDays(axis.start, today) + 1));
   const fresh = new Date(now.getTime() - 12 * 60 * 1000).toISOString();
   const recent = new Date(now.getTime() - 30 * 60 * 1000).toISOString();
-  const measured = kind === 'stale' ? yesterdayEvening(now) : kind === 'error' ? recent : fresh;
+  const measured = kind === 'stale'
+    ? new Date(now.getTime() - 13 * 60 * 60 * 1000).toISOString()
+    : kind === 'error' ? recent : fresh;
 
   const primary = station({
     measured,
@@ -38,10 +40,9 @@ export function buildPreview(kind: string, now: Date): PreviewNodes | null {
     remainingToNormalMm: 415.4,
     aboveNormalMm: 0,
     rainDays: 14,
-    last24hMm: 2.4,
+    lastRainDayMm: 2.4,
+    lastRainDayDate: today,
     last7dMm: 13.5,
-    last24hCoverage: 1,
-    recentCollectionStartedAt: new Date(now.getTime() - 20 * 24 * 60 * 60 * 1000).toISOString(),
     dayCutoffLocal: cutoff(now),
     elapsed,
     endCurrent: 118.4,
@@ -65,10 +66,9 @@ export function buildPreview(kind: string, now: Date): PreviewNodes | null {
         remainingToNormalMm: 410.6,
         aboveNormalMm: 0,
         rainDays: 12,
-        last24hMm: 1.2,
+        lastRainDayMm: 1.2,
+        lastRainDayDate: primary.lastRainDayDate,
         last7dMm: 9,
-        last24hCoverage: 1,
-        recentCollectionStartedAt: primary.recentCollectionStartedAt,
         dayCutoffLocal: primary.dayCutoffLocal,
         elapsed,
         endCurrent: 109.4,
@@ -104,7 +104,6 @@ export function buildPreview(kind: string, now: Date): PreviewNodes | null {
 function emptyStation(status: string) {
   return {
     source: null,
-    lastMeasurementAt: null,
     computedAt: null,
     status,
     seasonToDateMm: null,
@@ -115,10 +114,9 @@ function emptyStation(status: string) {
     remainingToNormalMm: null,
     aboveNormalMm: null,
     rainDays: null,
-    last24hMm: null,
+    lastRainDayMm: null,
+    lastRainDayDate: null,
     last7dMm: null,
-    last24hCoverage: null,
-    recentCollectionStartedAt: null,
     dayCutoffLocal: null,
     monthly: null,
     cumulative: null,
@@ -138,10 +136,9 @@ function station(input: {
   remainingToNormalMm: number;
   aboveNormalMm: number;
   rainDays: number;
-  last24hMm: number;
+  lastRainDayMm: number;
+  lastRainDayDate: string;
   last7dMm: number;
-  last24hCoverage: number;
-  recentCollectionStartedAt: string;
   dayCutoffLocal: string;
   elapsed: number;
   endCurrent: number;
@@ -159,7 +156,6 @@ function station(input: {
   const scale = input.endCurrent / 118.4;
   return {
     source: input.source,
-    lastMeasurementAt: input.measured,
     computedAt: input.computed,
     status: input.status,
     seasonToDateMm: input.seasonToDateMm,
@@ -170,10 +166,9 @@ function station(input: {
     remainingToNormalMm: input.remainingToNormalMm,
     aboveNormalMm: input.aboveNormalMm,
     rainDays: input.rainDays,
-    last24hMm: input.last24hMm,
+    lastRainDayMm: input.lastRainDayMm,
+    lastRainDayDate: input.lastRainDayDate,
     last7dMm: input.last7dMm,
-    last24hCoverage: input.last24hCoverage,
-    recentCollectionStartedAt: input.recentCollectionStartedAt,
     dayCutoffLocal: input.dayCutoffLocal,
     monthly: through.map(item => ({
       month: item,
@@ -225,13 +220,6 @@ function sampleDays(values: number[], step: number, includePartial: boolean): nu
   const grid = (out.length - 1) * step;
   if (includePartial && lastDay !== grid) out.push(values[lastDay]);
   return out;
-}
-
-function yesterdayEvening(now: Date): string {
-  const today = jerusalemDate(now.toISOString());
-  if (!today) return new Date(now.getTime() - 20 * 60 * 60 * 1000).toISOString();
-  const offset = cutoff(now) === '09:00' ? '+03:00' : '+02:00';
-  return `${addDays(today, -1)}T18:00:00${offset}`;
 }
 
 function cutoff(now: Date): '08:00' | '09:00' {

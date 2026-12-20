@@ -13,7 +13,6 @@ export function isDryRun(argv: readonly string[], env: NodeJS.ProcessEnv): boole
 export function emptyPrevious(): PreviousState {
   return {
     summary: { 121: null, 74: null },
-    raw10: { 121: {}, 74: {} },
     forecast: null,
     lastSeasonRa: { 121: null, 74: null },
   };
@@ -31,7 +30,6 @@ export async function main(argv: readonly string[], env: NodeJS.ProcessEnv): Pro
         const stored = await readPrevious(db, now);
         previous = {
           summary: stored.summary,
-          raw10: stored.raw10,
           forecast: stored.forecast,
           lastSeasonRa: stored.lastSeasonRa,
         };

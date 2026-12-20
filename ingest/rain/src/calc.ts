@@ -63,127 +63,6 @@ export function sumLast7dMm(
   return sum / 10;
 }
 
-/** Rolling window (last-24h, last]. The opening instant is excluded. */
-export function sumRolling24h(
-  readings: readonly (readonly [string, number])[],
-  lastMeasurementAt: string,
-): number | null {
-  if (readings.length === 0) return null;
-  const end = Date.parse(lastMeasurementAt);
-  const start = end - 24 * 60 * 60 * 1000;
-  let sum = 0;
-  let included = false;
-  for (const [at, mm] of readings) {
-    const time = Date.parse(at);
-    if (time > start && time <= end) {
-      sum += mm;
-      included = true;
-    }
-  }
-  if (!included) return null;
-  return Math.round(sum * 10) / 10;
-}
-
-/** Samples older than this are dropped from raw10 and from the 24h window. */
-export const RAW10_KEEP_MS = 26 * 60 * 60 * 1000;
-
-const MINUTE_MS = 60 * 1000;
-
-export interface MergedRawSample {
-  epochMinute: number;
-  at: string;
-  mm: number;
-}
-
-/**
- * One sample per epoch minute. A current sample replaces a stored sample on
- * the same minute. Samples whose minute starts more than 26h before now are
- * listed for deletion and left out of the merged window.
- */
-export function mergeRaw10Samples(input: {
-  stored: Readonly<Record<string, number>>;
-  current: readonly { at: string; mm: number }[];
-  nowMs: number;
-  keepMs?: number;
-}): { samples: MergedRawSample[]; prunedEpochs: string[]; currentWrite: Record<string, number> } {
-  const keepMs = input.keepMs ?? RAW10_KEEP_MS;
-  const cutoffEpoch = Math.floor((input.nowMs - keepMs) / MINUTE_MS);
-  const byEpoch = new Map<number, MergedRawSample>();
-  const prunedEpochs: string[] = [];
-
-  for (const [key, mm] of Object.entries(input.stored)) {
-    const epoch = Number(key);
-    if (!Number.isFinite(epoch) || typeof mm !== "number" || !Number.isFinite(mm)) continue;
-    if (epoch < cutoffEpoch) {
-      prunedEpochs.push(key);
-      continue;
-    }
-    byEpoch.set(epoch, {
-      epochMinute: epoch,
-      at: new Date(epoch * MINUTE_MS).toISOString(),
-      mm,
-    });
-  }
-
-  const currentWrite: Record<string, number> = {};
-  for (const reading of input.current) {
-    const atMs = Date.parse(reading.at);
-    if (!Number.isFinite(atMs) || !Number.isFinite(reading.mm)) continue;
-    const epoch = Math.floor(atMs / MINUTE_MS);
-    if (epoch < cutoffEpoch) continue;
-    byEpoch.set(epoch, { epochMinute: epoch, at: reading.at, mm: reading.mm });
-    currentWrite[String(epoch)] = reading.mm;
-  }
-
-  const samples = [...byEpoch.values()].sort((a, b) => a.epochMinute - b.epochMinute);
-  return { samples, prunedEpochs, currentWrite };
-}
-
-/**
- * ISO time of the earliest sample inside (windowEnd-24h, windowEnd].
- * Null when the window has no sample.
- */
-export function last24hFrom(
-  readings: readonly (readonly [string, number])[],
-  windowEnd: string,
-): string | null {
-  const end = Date.parse(windowEnd);
-  if (!Number.isFinite(end)) return null;
-  const start = end - 24 * 60 * 60 * 1000;
-  let earliestMs = Number.POSITIVE_INFINITY;
-  let earliestAt: string | null = null;
-  for (const [at] of readings) {
-    const time = Date.parse(at);
-    if (!Number.isFinite(time) || time <= start || time > end) continue;
-    if (time < earliestMs) {
-      earliestMs = time;
-      earliestAt = at;
-    }
-  }
-  return earliestAt;
-}
-
-/** Share of the 144 ten-minute slots in the 24h window that have a sample. */
-export function last24hCoverageRatio(
-  readings: readonly (readonly [string, number])[],
-  lastMeasurementAt: string,
-): number {
-  const end = Date.parse(lastMeasurementAt);
-  const start = end - 24 * 60 * 60 * 1000;
-  const slotMs = 10 * 60 * 1000;
-  const present = new Set<number>();
-  for (const [at] of readings) {
-    const time = Date.parse(at);
-    if (time > start && time <= end) present.add(Math.floor(time / slotMs));
-  }
-  return Math.round((present.size / 144) * 1000) / 1000;
-}
-
-export function coverageLabel(ratio: number | null): "partial" | "full" | null {
-  if (ratio === null) return null;
-  return ratio < 0.9 ? "partial" : "full";
-}
-
 export function emptyStationSummary(): {
   seasonToDateMm: null;
   pctOfNormalToDate: null;
@@ -205,6 +84,26 @@ export function countRainDays(points: readonly DailyPoint[]): number | null {
   const values = points.filter((point) => point.rd !== null).map((point) => point.rd as number);
   if (points.length === 0) return null;
   return values.filter((mm) => mm >= 1).length;
+}
+
+/**
+ * Latest closed IMS rain day. IMS daily keys are the opening date of the rain
+ * day, so the still-open day starts on `addDays(partialLabel, -1)` and is never
+ * included. The returned date is the closing date. A closed day with a null RD
+ * is skipped. Millimetres are rounded to 0.1. Missing data is null, never 0.
+ */
+export function lastPublishedRainDay(
+  points: readonly DailyPoint[],
+  partialLabel: string,
+): { mm: number | null; date: string | null } {
+  const openStart = addDays(partialLabel, -1);
+  let latest: DailyPoint | null = null;
+  for (const point of points) {
+    if (point.date >= openStart || point.rd === null) continue;
+    if (!latest || point.date > latest.date) latest = point;
+  }
+  if (!latest || latest.rd === null) return { mm: null, date: null };
+  return { mm: Math.round(latest.rd * 10) / 10, date: addDays(latest.date, 1) };
 }
 
 export function last7PublishedMm(points: readonly DailyPoint[], partialLabel: string): number | null {

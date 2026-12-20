@@ -1,11 +1,11 @@
-# Fails when /rain/computedAt is missing or older than two hours.
+# Fails when /rain/computedAt is missing or older than twelve hours.
 # Schedule and manual runs only. The pull request dry run does not use the secret.
 
 name: Rain ingest watchdog
 
 on:
   schedule:
-    - cron: "22 * * * *"
+    - cron: "22 3,9,15,21 * * *"
   workflow_dispatch:
 
 permissions:

@@ -17,10 +17,9 @@ const normals = {
 function previous(): PreviousState {
   return {
     summary: {
-      121: { seasonToDateMm: 100, last24hMm: 1, status: "ok", source: "ims-site" },
-      74: { seasonToDateMm: 80, last24hMm: 0.4, status: "ok", source: "ims-site" },
+      121: { seasonToDateMm: 100, lastRainDayMm: 1, lastRainDayDate: "2026-12-14", status: "ok", source: "ims-site" },
+      74: { seasonToDateMm: 80, lastRainDayMm: 0.4, lastRainDayDate: "2026-12-14", status: "ok", source: "ims-site" },
     },
-    raw10: { 121: {}, 74: {} },
     forecast: { fetchedAt: "2026-12-15T20:00:00Z", status: "ok", total7dMm: 4 },
     lastSeasonRa: { 121: null, 74: null },
   };
@@ -40,7 +39,7 @@ function forecast() {
   };
 }
 
-test("a timed-out daily source keeps previous totals and still stores the other source", async () => {
+test("a timed-out daily source keeps previous totals and still writes the forecast", async () => {
   const plan = await buildIngestPlan({
     now,
     previous: previous(),
@@ -48,12 +47,6 @@ test("a timed-out daily source keeps previous totals and still stores the other 
     sourceName: "ims-site",
     sources: {
       daily: () => Promise.reject(new Error("rain_accum timed out")),
-      recent: async () => ({
-        stations: {
-          121: [{ at: "2026-12-15T21:50:00+02:00", mm: 1.2 }],
-          74: [{ at: "2026-12-15T21:50:00+02:00", mm: 0.8 }],
-        },
-      }),
       stations: async () => [],
       forecast: async () => forecast(),
     },
@@ -63,9 +56,9 @@ test("a timed-out daily source keeps previous totals and still stores the other 
     const set = plan.stations[id].set;
     assert.equal(set.status, "error");
     assert.equal("seasonToDateMm" in set, false);
+    assert.equal("lastRainDayMm" in set, false);
     assert.notEqual(set.seasonToDateMm, 0);
     assert.notEqual(set.seasonToDateMm, null);
-    assert.equal(set.last24hMm, id === 121 ? 1.2 : 0.8);
     assert.equal(Object.values(plan.stations[id].daily).length, 0);
   }
   assert.equal(plan.forecast.set.status, "ok");
@@ -86,7 +79,6 @@ test("one station's rejected daily values do not clear the other station", async
     now,
     previous: {
       summary: { 121: null, 74: null },
-      raw10: { 121: {}, 74: {} },
       forecast: null,
       lastSeasonRa: { 121: null, 74: null },
     },
@@ -99,12 +91,6 @@ test("one station's rejected daily values do not clear the other station", async
           74: { points: [], error: "RA decreased on 2026-12-14" },
         },
       }),
-      recent: async () => ({
-        stations: {
-          121: [{ at: "2026-12-15T21:50:00+02:00", mm: 0.2 }],
-          74: [{ at: "2026-12-15T21:50:00+02:00", mm: 0.3 }],
-        },
-      }),
       stations: async () => [],
       forecast: async () => forecast(),
     },
@@ -113,22 +99,22 @@ test("one station's rejected daily values do not clear the other station", async
   assert.equal(plan.stations[121].set.status === "error", false);
   assert.equal(plan.stations[121].set.seasonToDateMm, 40);
   assert.equal(plan.stations[121].set.last7dMm, 1.2);
+  assert.equal(plan.stations[121].set.lastRainDayMm, 1.2);
+  assert.equal(plan.stations[121].set.lastRainDayDate, "2026-12-15");
   assert.equal("monthly" in plan.stations[121].set, false);
   assert.equal("cumulative" in plan.stations[121].set, false);
   assert.ok(Array.isArray(plan.stations[121].series?.monthly));
   assert.equal(plan.stations[74].set.status, "error");
   assert.equal(plan.stations[74].set.seasonToDateMm, null);
   assert.notEqual(plan.stations[74].set.seasonToDateMm, 0);
-  assert.equal(plan.stations[74].set.last24hMm, 0.3);
   assert.equal(plan.stations[74].daily["2026-27/2026-12-14"], undefined);
 });
 
-test("fresh data with partial coverage stays ok", async () => {
+test("fresh daily data stays ok and writes the last closed rain day", async () => {
   const plan = await buildIngestPlan({
     now,
     previous: {
       summary: { 121: null, 74: null },
-      raw10: { 121: {}, 74: {} },
       forecast: null,
       lastSeasonRa: { 121: null, 74: null },
     },
@@ -141,20 +127,15 @@ test("fresh data with partial coverage stays ok", async () => {
           74: { points: [{ date: "2026-12-14", rd: 0, ra: 9, ap: 8, rpp: 70, rps: 2 }] },
         },
       }),
-      recent: async () => ({
-        stations: {
-          121: [{ at: "2026-12-15T21:50:00+02:00", mm: 0.2 }],
-          74: [{ at: "2026-12-15T21:50:00+02:00", mm: 0.1 }],
-        },
-      }),
       stations: async () => [],
       forecast: async () => forecast(),
     },
   });
   assert.equal(plan.stations[121].set.status, "ok");
   assert.equal(plan.stations[74].set.status, "ok");
-  assert.ok(Number(plan.stations[121].set.last24hCoverage) < 0.9);
-  assert.equal(typeof plan.stations[121].set.recentCollectionStartedAt, "string");
+  assert.equal(plan.stations[121].set.lastRainDayMm, 1);
+  assert.equal(plan.stations[121].set.lastRainDayDate, "2026-12-15");
+  assert.equal(plan.stations[74].set.lastRainDayMm, 0);
   assert.equal(plan.failJob, false);
 });
 
@@ -168,7 +149,6 @@ test("summary stores station distance and tomorrow, and tomorrow is null without
     sourceName: "ims-site",
     sources: {
       daily: () => Promise.reject(new Error("rain_accum timed out")),
-      recent: () => Promise.reject(new Error("xml timed out")),
       stations: async () => [hafetz, yavne],
       forecast: async () => ({
         ...forecast(),
@@ -193,7 +173,6 @@ test("summary stores station distance and tomorrow, and tomorrow is null without
     sourceName: "ims-site",
     sources: {
       daily: () => Promise.reject(new Error("rain_accum timed out")),
-      recent: () => Promise.reject(new Error("xml timed out")),
       stations: async () => [],
       forecast: () => Promise.reject(new Error("open-meteo timed out")),
     },
@@ -216,7 +195,6 @@ test("summary stores station distance and tomorrow, and tomorrow is null without
     sourceName: "ims-site",
     sources: {
       daily: () => Promise.reject(new Error("rain_accum timed out")),
-      recent: () => Promise.reject(new Error("xml timed out")),
       stations: async () => [],
       forecast: async () => ({
         ...forecast(),
@@ -237,7 +215,6 @@ test("summary stores station distance and tomorrow, and tomorrow is null without
 test("a failed forecast keeps tomorrow only when the stored forecast still has tomorrow's date", async () => {
   const sources = {
     daily: () => Promise.reject(new Error("rain_accum timed out")),
-    recent: () => Promise.reject(new Error("xml timed out")),
     stations: async () => [],
     forecast: () => Promise.reject(new Error("open-meteo timed out")),
   };
@@ -311,12 +288,6 @@ test("cumulative written to series is weekly, with a partial tail on the latest 
           74: { points: [], error: "no rows" },
         },
       }),
-      recent: async () => ({
-        stations: {
-          121: [{ at: "2026-08-12T11:50:00+03:00", mm: 0 }],
-          74: [{ at: "2026-08-12T11:50:00+03:00", mm: 0 }],
-        },
-      }),
       stations: async () => [],
       forecast: async () => forecast(),
     },
@@ -354,12 +325,6 @@ test("missing last or normal is left untouched on the series node", async () => 
           74: { points },
         },
       }),
-      recent: async () => ({
-        stations: {
-          121: [{ at: "2026-08-12T11:50:00+03:00", mm: 0 }],
-          74: [{ at: "2026-08-12T11:50:00+03:00", mm: 0 }],
-        },
-      }),
       stations: async () => [],
       forecast: async () => forecast(),
     },
@@ -377,13 +342,12 @@ test("missing last or normal is left untouched on the series node", async () => 
 
 test("a failed source never replaces a stored total with zero", () => {
   const write = buildStationWrite({
-    previous: { seasonToDateMm: 120.5, last24hMm: 4 },
+    previous: { seasonToDateMm: 120.5, lastRainDayMm: 4 },
     dailyOk: false,
-    recentOk: false,
     status: "error",
-    next: { seasonToDateMm: 0, last24hMm: 0 },
+    next: { seasonToDateMm: 0, lastRainDayMm: 0 },
   });
   assert.equal("seasonToDateMm" in write.set, false);
-  assert.equal("last24hMm" in write.set, false);
+  assert.equal("lastRainDayMm" in write.set, false);
   assert.equal(write.set.status, "error");
 });

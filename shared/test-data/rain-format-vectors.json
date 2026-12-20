@@ -20,12 +20,12 @@
     [null, "missing"]
   ],
   "isStale": {
-    "_assumption": "stale means strictly more than 6 hours",
+    "_assumption": "stale means strictly more than 12 hours",
     "now": "2026-12-15T22:00:00+02:00",
     "cases": [
-      ["2026-12-15T16:01:00+02:00", false],
-      ["2026-12-15T16:00:00+02:00", false],
-      ["2026-12-15T15:59:00+02:00", true]
+      ["2026-12-15T10:01:00+02:00", false],
+      ["2026-12-15T10:00:00+02:00", false],
+      ["2026-12-15T09:59:00+02:00", true]
     ]
   },
   "estimateTag": {
@@ -37,98 +37,71 @@
       ["mock", true]
     ]
   },
-  "last24hDisplay": {
-    "_rule": "windowEnd = lastMeasurementAt ?? computedAt. coverage >= 0.9 shows the mm number, including a true 0. Otherwise the value is rain_partial_value. rain_partial_since only when last24hFrom is a valid time, coverage is a number, last24hFrom >= windowEnd-23h, and (coverage*24h)/(windowEnd-last24hFrom) >= 0.9. Otherwise rain_partial_gap.",
+  "lastRainDayDisplay": {
+    "_rule": "Show formatMm(lastRainDayMm), including a true 0. lastRainDayMm null is missing with no subtitle, even if a date is present. A valid date plus dayCutoffLocal uses rain_last_rain_day_until. A valid date without cutoff uses rain_last_rain_day_date. A missing date omits the subtitle. Dates are D.M with no leading zeros.",
     "cases": [
       {
-        "last24hMm": 0,
-        "last24hCoverage": 0.042,
-        "last24hFrom": "2026-12-15T21:10:00+02:00",
-        "lastMeasurementAt": "2026-12-15T22:00:00+02:00",
-        "computedAt": "2026-12-15T22:00:00+02:00",
-        "showMm": false,
-        "mmText": null,
-        "note": "נאסף רק מאז \u206621:10\u2069"
+        "lastRainDayMm": 12.3,
+        "lastRainDayDate": "2026-12-20",
+        "dayCutoffLocal": "08:00",
+        "mmText": "12.3",
+        "subtitle": "עד \u206620.12\u2069 ב-\u206608:00\u2069"
       },
       {
-        "last24hMm": 3,
-        "last24hCoverage": 0.899,
-        "last24hFrom": "2026-12-15T16:00:00+02:00",
-        "lastMeasurementAt": "2026-12-15T22:00:00+02:00",
-        "computedAt": "2026-12-15T22:00:00+02:00",
-        "showMm": false,
-        "mmText": null,
-        "note": "נאסף רק מאז \u206616:00\u2069"
+        "lastRainDayMm": 4.1,
+        "lastRainDayDate": "2026-08-01",
+        "dayCutoffLocal": "09:00",
+        "mmText": "4.1",
+        "subtitle": "עד \u20661.8\u2069 ב-\u206609:00\u2069"
       },
       {
-        "last24hMm": 3,
-        "last24hCoverage": 0.9,
-        "last24hFrom": "2026-12-15T16:00:00+02:00",
-        "lastMeasurementAt": "2026-12-15T22:00:00+02:00",
-        "computedAt": "2026-12-15T22:00:00+02:00",
-        "showMm": true,
-        "mmText": "3.0",
-        "note": null
-      },
-      {
-        "last24hMm": 0,
-        "last24hCoverage": 1,
-        "last24hFrom": "2026-12-15T16:00:00+02:00",
-        "lastMeasurementAt": "2026-12-15T22:00:00+02:00",
-        "computedAt": "2026-12-15T22:00:00+02:00",
-        "showMm": true,
+        "lastRainDayMm": 0,
+        "lastRainDayDate": "2026-12-20",
+        "dayCutoffLocal": "08:00",
         "mmText": "0.0",
-        "note": null
+        "subtitle": "עד \u206620.12\u2069 ב-\u206608:00\u2069"
       },
       {
-        "last24hMm": 1,
-        "last24hCoverage": 0.25,
-        "last24hFrom": null,
-        "lastMeasurementAt": "2026-12-15T22:00:00+02:00",
-        "computedAt": "2026-12-15T22:00:00+02:00",
-        "showMm": false,
-        "mmText": null,
-        "note": "חסרים נתונים לחלק מהשעות"
+        "lastRainDayMm": 3.2,
+        "lastRainDayDate": "2026-12-20",
+        "dayCutoffLocal": null,
+        "mmText": "3.2",
+        "subtitle": "עד \u206620.12\u2069"
       },
       {
-        "last24hMm": 0,
-        "last24hCoverage": null,
-        "last24hFrom": "2026-12-15T16:00:00+02:00",
-        "lastMeasurementAt": "2026-12-15T22:00:00+02:00",
-        "computedAt": "2026-12-15T22:00:00+02:00",
-        "showMm": false,
-        "mmText": null,
-        "note": "חסרים נתונים לחלק מהשעות"
+        "lastRainDayMm": 3.2,
+        "lastRainDayDate": "2026-12-20",
+        "dayCutoffLocal": "",
+        "mmText": "3.2",
+        "subtitle": "עד \u206620.12\u2069"
       },
       {
-        "last24hMm": 2,
-        "last24hCoverage": 0.3,
-        "last24hFrom": "2026-12-14T22:00:00+02:00",
-        "lastMeasurementAt": "2026-12-15T22:00:00+02:00",
-        "computedAt": "2026-12-15T22:00:00+02:00",
-        "showMm": false,
-        "mmText": null,
-        "note": "חסרים נתונים לחלק מהשעות"
+        "lastRainDayMm": 5.5,
+        "lastRainDayDate": null,
+        "dayCutoffLocal": "08:00",
+        "mmText": "5.5",
+        "subtitle": null
       },
       {
-        "last24hMm": 1.2,
-        "last24hCoverage": 0.25,
-        "last24hFrom": "2026-12-15T16:00:00+02:00",
-        "lastMeasurementAt": "2026-12-15T22:00:00+02:00",
-        "computedAt": "2026-12-15T22:00:00+02:00",
-        "showMm": false,
-        "mmText": null,
-        "note": "נאסף רק מאז \u206616:00\u2069"
+        "lastRainDayMm": null,
+        "lastRainDayDate": "2026-12-20",
+        "dayCutoffLocal": "08:00",
+        "mmText": "missing",
+        "subtitle": null
       },
       {
-        "last24hMm": 1.2,
-        "last24hCoverage": 0.25,
-        "last24hFrom": "2026-12-15T16:00:00+02:00",
-        "lastMeasurementAt": null,
-        "computedAt": "2026-12-15T22:00:00+02:00",
-        "showMm": false,
-        "mmText": null,
-        "note": "נאסף רק מאז \u206616:00\u2069"
+        "lastRainDayMm": 12.35,
+        "lastRainDayDate": "2026-12-20",
+        "dayCutoffLocal": "08:00",
+        "mmText": "12.4",
+        "subtitle": "עד \u206620.12\u2069 ב-\u206608:00\u2069"
+      },
+      {
+        "lastRainDayMm": 0.04,
+        "lastRainDayDate": "2026-12-20",
+        "dayCutoffLocal": "08:00",
+        "mmText": "0.0",
+        "subtitle": "עד \u206620.12\u2069 ב-\u206608:00\u2069"
       }
     ]
   },

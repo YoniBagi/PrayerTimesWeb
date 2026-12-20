@@ -10,7 +10,7 @@ import {
   formatMm,
   formatPercent,
   isStale,
-  last24hDisplay,
+  lastRainDayDisplay,
   relativeUpdate,
   showsEstimateTag,
   showsTomorrowLine,
@@ -27,16 +27,13 @@ const vectors = JSON.parse(readFileSync(vectorsPath, 'utf8')) as {
   formatPercent: [number | null, string][];
   isStale: { now: string; cases: [string, boolean][] };
   estimateTag: { cases: [string, boolean][] };
-  last24hDisplay: {
+  lastRainDayDisplay: {
     cases: {
-      last24hMm: number | null;
-      last24hCoverage: number | null;
-      last24hFrom: string | null;
-      lastMeasurementAt: string | null;
-      computedAt: string | null;
-      showMm: boolean;
-      mmText: string | null;
-      note: string | null;
+      lastRainDayMm: number | null;
+      lastRainDayDate: string | null;
+      dayCutoffLocal: string | null;
+      mmText: string;
+      subtitle: string | null;
     }[];
   };
   tomorrowLine: { cases: [{ mm: number } | null, boolean][] };
@@ -66,24 +63,17 @@ test('shared rain-format-vectors.json', () => {
   for (const [source, expected] of vectors.estimateTag.cases) {
     assert.equal(showsEstimateTag(source), expected);
   }
-  for (const item of vectors.last24hDisplay.cases) {
-    const view = last24hDisplay(item);
-    assert.equal(view.showMm, item.showMm);
-    if (item.showMm) {
-      assert.equal(view.mm === null ? 'missing' : formatMm(view.mm), item.mmText);
-      assert.equal(view.noteKey, null);
-    } else {
-      assert.equal(view.showMm, false);
-      const note = view.noteKey === 'rain_partial_since'
-        ? strings.rain_partial_since(view.time)
-        : strings.rain_partial_gap;
-      assert.equal(note, item.note);
-      assert.equal(note.includes('null'), false);
-      assert.equal(note.includes('00:00'), false);
-      assert.equal(view.noteKey === 'rain_partial_gap' || view.noteKey === 'rain_partial_since', true);
-    }
+  for (const item of vectors.lastRainDayDisplay.cases) {
+    const view = lastRainDayDisplay(item);
+    assert.equal(view.mm === null ? 'missing' : formatMm(view.mm), item.mmText);
+    const subtitle = view.subtitle === 'until' && view.dateLabel && view.cutoff
+      ? strings.rain_last_rain_day_until(view.dateLabel, view.cutoff)
+      : view.subtitle === 'date' && view.dateLabel
+        ? strings.rain_last_rain_day_date(view.dateLabel)
+        : null;
+    assert.equal(subtitle, item.subtitle);
   }
-  assert.equal(Object.keys(strings).filter(key => key.startsWith('rain_')).length, 76);
+  assert.equal(Object.keys(strings).filter(key => key.startsWith('rain_')).length, 74);
   for (const [tomorrow, shown] of vectors.tomorrowLine.cases) {
     assert.equal(showsTomorrowLine(tomorrow), shown);
   }
@@ -127,7 +117,8 @@ test('every interpolated rain string wraps each value in LRI and PDI', () => {
     [strings.rain_above_normal('M'), ['M']],
     [strings.rain_forecast_tomorrow('M'), ['M']],
     [strings.rain_full_days_until('T'), ['T']],
-    [strings.rain_collected_since('D'), ['D']],
+    [strings.rain_last_rain_day_until('D', 'T'), ['D', 'T']],
+    [strings.rain_last_rain_day_date('D'), ['D']],
     [strings.rain_stale('T'), ['T']],
     [strings.rain_showing_last_saved('T'), ['T']],
     [strings.rain_normal_to_date('M'), ['M']],
@@ -167,8 +158,8 @@ test('relative time uses the Jerusalem calendar', () => {
     kind: 'yesterday',
     time: '18:00',
   });
-  assert.equal(isStale('2026-12-15T16:00:00+02:00', now), false);
-  assert.equal(isStale('2026-12-15T15:59:00+02:00', now), true);
+  assert.equal(isStale('2026-12-15T10:00:00+02:00', now), false);
+  assert.equal(isStale('2026-12-15T09:59:00+02:00', now), true);
 });
 
 test('home tomorrow line uses only the summary hint', () => {
