@@ -2,7 +2,7 @@ import { pathToFileURL } from "node:url";
 import { closeDatabase, openDatabase, readComputedAt } from "./rtdb.ts";
 import { loadServiceAccount } from "./secrets.ts";
 
-const MAX_AGE_MS = 2 * 60 * 60 * 1000;
+const MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 export async function main(env: NodeJS.ProcessEnv, now = new Date()): Promise<number> {
   try {
@@ -22,7 +22,7 @@ export async function main(env: NodeJS.ProcessEnv, now = new Date()): Promise<nu
     const ageMs = now.getTime() - Date.parse(computedAt);
     if (!Number.isFinite(ageMs) || ageMs > MAX_AGE_MS) {
       const minutes = Number.isFinite(ageMs) ? Math.round(ageMs / 60000) : "unknown";
-      console.error(`Last rain ingest write is ${minutes} minutes old (limit 120).`);
+      console.error(`Last rain ingest write is ${minutes} minutes old (limit 720).`);
       return 1;
     }
     console.log(`Last rain ingest write is ${Math.round(ageMs / 60000)} minutes old.`);

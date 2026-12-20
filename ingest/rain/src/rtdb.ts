@@ -54,7 +54,6 @@ export function previousSeasonRa(
 
 export async function readPrevious(db: Database, now = new Date()): Promise<{
   summary: Record<number, Record<string, JsonValue> | null>;
-  raw10: Record<number, Record<string, number>>;
   forecast: Record<string, JsonValue> | null;
   lastSeasonRa: Record<number, Record<string, number> | null>;
   computedAt: string | null;
@@ -62,19 +61,16 @@ export async function readPrevious(db: Database, now = new Date()): Promise<{
   const snapshot = await db.ref("/rain").get();
   const value = snapshot.val() as Record<string, unknown> | null;
   const summaryRoot = (value?.summary ?? {}) as Record<string, Record<string, JsonValue>>;
-  const rawRoot = (value?.raw10 ?? {}) as Record<string, Record<string, number>>;
   const dailyRoot = (value?.daily ?? {}) as Record<string, Record<string, Record<string, { ra?: number }>>>;
   const forecast = (value?.forecast ?? null) as Record<string, JsonValue> | null;
   const summary: Record<number, Record<string, JsonValue> | null> = {};
-  const raw10: Record<number, Record<string, number>> = {};
   const lastSeasonRa: Record<number, Record<string, number> | null> = {};
   for (const id of [121, 74]) {
     summary[id] = summaryRoot[String(id)] ?? null;
-    raw10[id] = rawRoot[String(id)] ?? {};
     lastSeasonRa[id] = previousSeasonRa(dailyRoot[String(id)], now);
   }
   const computedAt = typeof value?.computedAt === "string" ? value.computedAt : null;
-  return { summary, raw10, forecast, lastSeasonRa, computedAt };
+  return { summary, forecast, lastSeasonRa, computedAt };
 }
 
 function readSeasonRa(
@@ -88,8 +84,18 @@ function readSeasonRa(
   return Object.keys(result).length ? result : null;
 }
 
+const OBSOLETE_SUMMARY_FIELDS = [
+  "last24hMm",
+  "last24hCoverage",
+  "last24hFrom",
+  "recentCollectionStartedAt",
+  "lastMeasurementAt",
+] as const;
+
 export function planToUpdate(plan: IngestPlan): Record<string, unknown> {
   const update: Record<string, unknown> = {};
+  // Idempotent cleanup of the retired 10-minute sample tree.
+  update.raw10 = null;
   if (plan.computedAt) update.computedAt = plan.computedAt;
   for (const [id, months] of Object.entries(plan.normals)) {
     for (const [month, mm] of Object.entries(months)) {
@@ -120,14 +126,11 @@ export function planToUpdate(plan: IngestPlan): Record<string, unknown> {
     // The home card reads the whole summary node. Drop chart arrays left by older writes.
     update[`summary/${id}/monthly`] = null;
     update[`summary/${id}/cumulative`] = null;
+    for (const field of OBSOLETE_SUMMARY_FIELDS) {
+      update[`summary/${id}/${field}`] = null;
+    }
     for (const [path, row] of Object.entries(station.daily)) {
       update[`daily/${id}/${path}`] = stripNulls(row);
-    }
-    for (const [epoch, mm] of Object.entries(station.raw10)) {
-      update[`raw10/${id}/${epoch}`] = mm;
-    }
-    for (const epoch of station.deleteRaw10) {
-      update[`raw10/${id}/${epoch}`] = null;
     }
   }
   return update;

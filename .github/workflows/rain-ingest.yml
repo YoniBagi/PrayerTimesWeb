@@ -1,6 +1,5 @@
-# One scheduled job pulls every rain source. The three cron lines
-# (minutes 7/37, 17/47, and 27/57) avoid the top of the hour and give
-# GitHub's best-effort scheduler more than one chance each half hour.
+# One scheduled job pulls every rain source. The cron avoids the top of the hour.
+# Seven UTC runs per day cover the IMS rain-day close and later daily updates.
 # pull_request runs tests and a dry run: no RTDB write and no secrets.
 # schedule and workflow_dispatch write /rain with FIREBASE_SERVICE_ACCOUNT.
 
@@ -8,9 +7,7 @@ name: Rain ingest
 
 on:
   schedule:
-    - cron: "7,37 * * * *"
-    - cron: "17,47 * * * *"
-    - cron: "27,57 * * * *"
+    - cron: "17 2,6,7,10,14,18,22 * * *"
   workflow_dispatch:
     inputs:
       task:

@@ -1,33 +1,11 @@
 {
- "_note": "QA draft v4, 15.12.2026, aligned with tech-plan-rain.md: RA/AP/RPP come from IMS as-is; site values are tenths of mm; a rain day is rd>=10; last7d is the sum of the last 7 full RD days; last24h is the rolling window (t-24h, t] from the hourly XML with coverage; XML times are winter time. Example values only, not IMS data.",
+ "_note": "QA draft, aligned with the rain ingest: RA/AP/RPP come from IMS as-is; site values are tenths of mm; a rain day is rd>=10; last7d is the sum of the last 7 full RD days; last rain day is the latest closed RD. Example values only, not IMS data.",
  "cases": [
   {
    "id": "feb29",
    "date": "2028-02-29",
    "expect": {
     "lastSeasonCompareDate": "2027-02-28"
-   }
-  },
-  {
-   "id": "rolling-24h",
-   "assumption": "window is (last-24h, last], start excluded",
-   "lastMeasurementAt": "2026-12-15T22:00:00+02:00",
-   "readings": [
-    [
-     "2026-12-14T22:00:00+02:00",
-     5.0
-    ],
-    [
-     "2026-12-14T22:10:00+02:00",
-     1.0
-    ],
-    [
-     "2026-12-15T21:50:00+02:00",
-     2.0
-    ]
-   ],
-   "expect": {
-    "last24hMm": 3.0
    }
   },
   {
@@ -95,26 +73,6 @@
    }
   },
   {
-   "id": "last24h-coverage",
-   "recentCollectionStartedAt": "2026-12-15T16:00:00+02:00",
-   "lastMeasurementAt": "2026-12-15T22:00:00+02:00",
-   "hourly": [
-    [
-     "2026-12-15T17:00:00+02:00",
-     0.5
-    ],
-    [
-     "2026-12-15T22:00:00+02:00",
-     1.0
-    ]
-   ],
-   "expect": {
-    "last24hMm": 1.5,
-    "last24hCoverage": "partial",
-    "uiNote": "נאסף מ-16:00 בלבד"
-   }
-  },
-  {
    "id": "tenths-to-mm",
    "_why": "IMS site values are in tenths of mm",
    "input": {
@@ -159,18 +117,18 @@
    }
   },
   {
-   "id": "xml-winter-time-summer",
-   "_why": "XML times are always winter time (UTC+2); in summer 10:00 in the XML is 11:00 IDT",
-   "xmlTime": "2027-04-10 10:00",
+   "id": "last-rain-day",
+   "_why": "Latest closed RD. The in-progress rain day labeled partialLabel is excluded. A true 0 is kept.",
+   "partialLabel": "2026-12-16",
+   "points": [
+    { "date": "2026-12-13", "rd": 1.2, "ra": 10, "ap": 8, "rpp": 80, "rps": 2 },
+    { "date": "2026-12-14", "rd": 0, "ra": 10, "ap": 8, "rpp": 80, "rps": 2 },
+    { "date": "2026-12-15", "rd": 4.25, "ra": 14.3, "ap": 8, "rpp": 80, "rps": 2 },
+    { "date": "2026-12-16", "rd": 9, "ra": 23.3, "ap": 8, "rpp": 80, "rps": 2 }
+   ],
    "expect": {
-    "instant": "2027-04-10T08:00:00Z"
-   }
-  },
-  {
-   "id": "xml-winter-time-winter",
-   "xmlTime": "2026-12-15 10:00",
-   "expect": {
-    "instant": "2026-12-15T08:00:00Z"
+    "mm": 4.3,
+    "date": "2026-12-15"
    }
   },
   {

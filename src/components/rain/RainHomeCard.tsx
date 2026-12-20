@@ -6,7 +6,7 @@ import { IconBadge } from '../IconBadge';
 import { SkeletonBlock } from '../Skeleton';
 import { strings } from '../../strings/he';
 import { showsEstimateTag, showsTomorrowLine } from '../../logic/rainFormat';
-import { Last24hFigure } from './Last24hFigure';
+import { LastRainDayFigure } from './LastRainDayFigure';
 import { useRainHome } from '../../data/useRain';
 import { describeAge, describeSavedAt, mmText, percentText } from '../../rain/phrases';
 
@@ -77,7 +77,7 @@ export function RainHomeCard() {
               )}
               {percent && <span className={styles.chip}>{strings.rain_percent_of_normal(percent)}</span>}
               {tomorrowMm && <div className={styles.teaser}>{strings.rain_forecast_tomorrow(tomorrowMm)}</div>}
-              {rain.primary && <Last24hFigure station={rain.primary} tone="home" />}
+              {rain.primary && <LastRainDayFigure station={rain.primary} tone="home" />}
               {savedWhen && <div className={styles.teaser}>{strings.rain_showing_last_saved(savedWhen)}</div>}
             </>
           )}

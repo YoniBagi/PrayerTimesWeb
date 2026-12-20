@@ -4,25 +4,22 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   countRainDaysTenths,
-  coverageLabel,
   cumulativeFromSeasonStart,
   emptyStationSummary,
   fromSiteTenths,
   fullSeasonNormalDaily,
-  last24hCoverageRatio,
+  lastPublishedRainDay,
   roundMm,
   passthroughIms,
   remainingAndAbove,
   sumLast7dMm,
-  sumRolling24h,
   tomorrowFromForecast,
   weeklyCumulative,
 } from "../src/calc.ts";
-import { last24hNote } from "../src/format.ts";
 import type { IngestPlan } from "../src/pipeline.ts";
 import { planToUpdate, previousSeasonRa, seasonUpdate } from "../src/rtdb.ts";
 import { vectorStationMap } from "../src/stations.ts";
-import { addDays, dayCutoffLocal, lastSeasonCompareDate, previousSeasonId, seasonIdForDate, xmlWinterTimeToInstant } from "../src/time.ts";
+import { addDays, dayCutoffLocal, lastSeasonCompareDate, previousSeasonId, seasonIdForDate } from "../src/time.ts";
 import { buildSeriesWrite, buildStationWrite, type JsonValue, type SeriesWrite } from "../src/write-plan.ts";
 
 const vectors = JSON.parse(
@@ -35,9 +32,6 @@ test("calculation vectors", () => {
     const expect = (item.expect ?? {}) as Record<string, unknown>;
     if (id === "feb29") {
       assert.equal(lastSeasonCompareDate(String(item.date)), expect.lastSeasonCompareDate);
-    } else if (id === "rolling-24h") {
-      const sum = sumRolling24h(item.readings as [string, number][], String(item.lastMeasurementAt));
-      assert.equal(sum, expect.last24hMm);
     } else if (id === "above-normal") {
       const result = remainingAndAbove(Number(item.seasonNormalMm), Number(item.seasonToDateMm));
       assert.deepEqual(result, {
@@ -57,7 +51,6 @@ test("calculation vectors", () => {
         const write = buildStationWrite({
           previous,
           dailyOk: succeeded,
-          recentOk: succeeded,
           status: succeeded ? "ok" : "error",
           next: { seasonToDateMm: succeeded ? 12.3 : 0 },
         });
@@ -75,22 +68,6 @@ test("calculation vectors", () => {
       }
     } else if (id === "ims-passthrough") {
       assert.deepEqual(passthroughIms(item.input as { RA: number; AP: number; RPP: number }), expect);
-    } else if (id === "last24h-coverage") {
-      const hourly = item.hourly as [string, number][];
-      const last = String(item.lastMeasurementAt);
-      assert.equal(sumRolling24h(hourly, last), expect.last24hMm);
-      assert.equal(coverageLabel(last24hCoverageRatio(hourly, last)), expect.last24hCoverage);
-      assert.equal(typeof expect.uiNote, "string");
-      assert.equal(
-        last24hNote(
-          {
-            recentCollectionStartedAt: String(item.recentCollectionStartedAt),
-            last24hCoverage: last24hCoverageRatio(hourly, last),
-          },
-          last,
-        ),
-        "rain_collected_since",
-      );
     } else if (id === "tenths-to-mm") {
       assert.deepEqual(fromSiteTenths(item.input as { rd: number; RA: number }), expect);
     } else if (id === "rainday-threshold-tenths") {
@@ -98,8 +75,9 @@ test("calculation vectors", () => {
       assert.equal(countRainDaysTenths(input.rd), expect.rainDays);
     } else if (id === "last7d-sum-rd") {
       assert.equal(sumLast7dMm(item.rdTenths as Record<string, number>, String(item.today)), expect.last7dMm);
-    } else if (id === "xml-winter-time-summer" || id === "xml-winter-time-winter") {
-      assert.equal(xmlWinterTimeToInstant(String(item.xmlTime)), expect.instant);
+    } else if (id === "last-rain-day") {
+      const points = item.points as { date: string; rd: number | null; ra: number | null; ap: number | null; rpp: number | null; rps: number | null }[];
+      assert.deepEqual(lastPublishedRainDay(points, String(item.partialLabel)), expect);
     } else if (id === "station-mapping") {
       assert.deepEqual(vectorStationMap(), expect);
     } else if (id === "series-node") {
@@ -131,6 +109,9 @@ test("calculation vectors", () => {
       assert.equal(update[`series/${stationId}/cumulative`], undefined);
       assert.equal(update[`summary/${stationId}/monthly`], null);
       assert.equal(update[`summary/${stationId}/cumulative`], null);
+      assert.equal(update.raw10, null);
+      assert.equal(update[`summary/${stationId}/last24hMm`], null);
+      assert.equal(update[`summary/${stationId}/lastMeasurementAt`], null);
       assert.equal("summary" in update, false);
       assert.ok(update[`summary/${stationId}/last7dMm`] !== undefined);
     } else if (id === "series-stale-summary") {
@@ -199,8 +180,6 @@ function planForStation(
         set,
         series,
         daily: {},
-        raw10: {},
-        deleteRaw10: [],
         season: null,
         problems: [],
       },

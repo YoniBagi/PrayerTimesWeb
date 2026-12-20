@@ -36,46 +36,5 @@
       ["openmeteo-estimate", true],
       ["mock", true]
     ]
-  },
-  "last24hNote": {
-    "_rule": "coverage<1 and collection started <=24h ago -> partial-start; coverage<1 and started >24h ago -> gap; coverage==1 -> none",
-    "now": "2026-12-15T22:00:00+02:00",
-    "cases": [
-      [
-        {
-          "recentCollectionStartedAt": "2026-12-15T16:00:00+02:00",
-          "last24hCoverage": 0.25
-        },
-        "נאסף מ-16:00 בלבד"
-      ],
-      [
-        {
-          "recentCollectionStartedAt": "2026-12-10T16:00:00+02:00",
-          "last24hCoverage": 0.9
-        },
-        "חסרים נתונים לחלק מהשעות"
-      ],
-      [
-        {
-          "recentCollectionStartedAt": "2026-12-14T21:59:00+02:00",
-          "last24hCoverage": 0.95
-        },
-        "חסרים נתונים לחלק מהשעות"
-      ],
-      [
-        {
-          "recentCollectionStartedAt": "2026-12-10T16:00:00+02:00",
-          "last24hCoverage": 1
-        },
-        null
-      ],
-      [
-        {
-          "recentCollectionStartedAt": null,
-          "last24hCoverage": null
-        },
-        "missing"
-      ]
-    ]
   }
 }

@@ -150,7 +150,7 @@ function useRainLoad(paths: readonly string[]): LoadState {
 }
 
 function present(loaded: LoadState, primary: StationSummary | null): RainBase {
-  const measuredAt = primary?.lastMeasurementAt ?? primary?.computedAt ?? null;
+  const measuredAt = primary?.computedAt ?? null;
   const computedAt = primary?.computedAt ?? null;
   const dataError = primary?.status === 'error' && hasUsableSummary(primary);
   return {

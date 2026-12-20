@@ -14,12 +14,6 @@ export const IMS_JSON_HEADERS: Record<string, string> = {
   Referer: "https://ims.gov.il/he/AccumulatedRain",
 };
 
-export const IMS_XML_HEADERS: Record<string, string> = {
-  Accept: "application/xml, text/xml, */*;q=0.8",
-  "Accept-Language": "he-IL,he;q=0.9,en-US;q=0.8,en;q=0.7",
-  Referer: "https://ims.gov.il/he/CurrentDataXML",
-};
-
 export const JSON_HEADERS: Record<string, string> = {
   Accept: "application/json",
 };

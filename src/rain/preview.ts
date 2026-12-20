@@ -38,10 +38,9 @@ export function buildPreview(kind: string, now: Date): PreviewNodes | null {
     remainingToNormalMm: 415.4,
     aboveNormalMm: 0,
     rainDays: 14,
-    last24hMm: 2.4,
+    lastRainDayMm: 2.4,
+    lastRainDayDate: addDays(today, -1),
     last7dMm: 13.5,
-    last24hCoverage: 1,
-    recentCollectionStartedAt: new Date(now.getTime() - 20 * 24 * 60 * 60 * 1000).toISOString(),
     dayCutoffLocal: cutoff(now),
     elapsed,
     endCurrent: 118.4,
@@ -65,10 +64,9 @@ export function buildPreview(kind: string, now: Date): PreviewNodes | null {
         remainingToNormalMm: 410.6,
         aboveNormalMm: 0,
         rainDays: 12,
-        last24hMm: 1.2,
+        lastRainDayMm: 1.2,
+        lastRainDayDate: primary.lastRainDayDate,
         last7dMm: 9,
-        last24hCoverage: 1,
-        recentCollectionStartedAt: primary.recentCollectionStartedAt,
         dayCutoffLocal: primary.dayCutoffLocal,
         elapsed,
         endCurrent: 109.4,
@@ -104,7 +102,6 @@ export function buildPreview(kind: string, now: Date): PreviewNodes | null {
 function emptyStation(status: string) {
   return {
     source: null,
-    lastMeasurementAt: null,
     computedAt: null,
     status,
     seasonToDateMm: null,
@@ -115,10 +112,9 @@ function emptyStation(status: string) {
     remainingToNormalMm: null,
     aboveNormalMm: null,
     rainDays: null,
-    last24hMm: null,
+    lastRainDayMm: null,
+    lastRainDayDate: null,
     last7dMm: null,
-    last24hCoverage: null,
-    recentCollectionStartedAt: null,
     dayCutoffLocal: null,
     monthly: null,
     cumulative: null,
@@ -138,10 +134,9 @@ function station(input: {
   remainingToNormalMm: number;
   aboveNormalMm: number;
   rainDays: number;
-  last24hMm: number;
+  lastRainDayMm: number;
+  lastRainDayDate: string;
   last7dMm: number;
-  last24hCoverage: number;
-  recentCollectionStartedAt: string;
   dayCutoffLocal: string;
   elapsed: number;
   endCurrent: number;
@@ -159,7 +154,6 @@ function station(input: {
   const scale = input.endCurrent / 118.4;
   return {
     source: input.source,
-    lastMeasurementAt: input.measured,
     computedAt: input.computed,
     status: input.status,
     seasonToDateMm: input.seasonToDateMm,
@@ -170,10 +164,9 @@ function station(input: {
     remainingToNormalMm: input.remainingToNormalMm,
     aboveNormalMm: input.aboveNormalMm,
     rainDays: input.rainDays,
-    last24hMm: input.last24hMm,
+    lastRainDayMm: input.lastRainDayMm,
+    lastRainDayDate: input.lastRainDayDate,
     last7dMm: input.last7dMm,
-    last24hCoverage: input.last24hCoverage,
-    recentCollectionStartedAt: input.recentCollectionStartedAt,
     dayCutoffLocal: input.dayCutoffLocal,
     monthly: through.map(item => ({
       month: item,

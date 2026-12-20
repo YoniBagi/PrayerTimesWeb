@@ -37,56 +37,56 @@ export function showsEstimateTag(source: string | null | undefined): boolean {
   return source === 'mock' || source === 'openmeteo-estimate';
 }
 
-const COVERAGE_READY = 0.9;
-const CONTINUOUS_LOOKBACK_MS = 23 * 60 * 60 * 1000;
-
-export interface Last24hDisplayInput {
-  last24hMm: number | null;
-  last24hCoverage: number | null;
-  last24hFrom: string | null;
-  lastMeasurementAt: string | null;
-  computedAt: string | null;
+export interface LastRainDayDisplayInput {
+  lastRainDayMm: number | null;
+  lastRainDayDate: string | null;
+  dayCutoffLocal: string | null;
 }
 
-export type Last24hDisplay =
-  | { showMm: true; mm: number | null; noteKey: null; time: null }
-  | { showMm: false; mm: null; noteKey: 'rain_partial_gap'; time: null }
-  | { showMm: false; mm: null; noteKey: 'rain_partial_since'; time: string };
+export interface LastRainDayDisplay {
+  mm: number | null;
+  dateLabel: string | null;
+  cutoff: string | null;
+  subtitle: 'until' | 'date' | null;
+}
 
 /**
- * windowEnd is lastMeasurementAt, or computedAt when that is missing.
- * Coverage of at least 0.9 shows the stored millimetres, including a true 0.
- * Anything lower, or a missing coverage, hides the number. The note is
- * rain_partial_since only when collection since last24hFrom is continuous;
- * otherwise it is rain_partial_gap. The clock is omitted when it cannot be formatted.
+ * Last closed IMS rain day. A true 0 is a full value. A missing millimetre
+ * amount hides the subtitle even when a date is present. The cutoff clock is
+ * used only when it is a non-empty string.
  */
-export function last24hDisplay(input: Last24hDisplayInput): Last24hDisplay {
-  const coverage = input.last24hCoverage;
-  if (typeof coverage === 'number' && Number.isFinite(coverage) && coverage >= COVERAGE_READY) {
-    const mm = typeof input.last24hMm === 'number' && Number.isFinite(input.last24hMm) ? input.last24hMm : null;
-    return { showMm: true, mm, noteKey: null, time: null };
+export function lastRainDayDisplay(input: LastRainDayDisplayInput): LastRainDayDisplay {
+  const mm = typeof input.lastRainDayMm === 'number' && Number.isFinite(input.lastRainDayMm)
+    ? input.lastRainDayMm
+    : null;
+  const dateLabel = mm === null ? null : formatRainDayDate(input.lastRainDayDate);
+  if (mm === null || dateLabel === null) {
+    return { mm, dateLabel: null, cutoff: null, subtitle: null };
   }
-  const time = continuousSince(input);
-  if (time) return { showMm: false, mm: null, noteKey: 'rain_partial_since', time };
-  return { showMm: false, mm: null, noteKey: 'rain_partial_gap', time: null };
+  const cutoff = typeof input.dayCutoffLocal === 'string' && input.dayCutoffLocal.trim() !== ''
+    ? input.dayCutoffLocal.trim()
+    : null;
+  return {
+    mm,
+    dateLabel,
+    cutoff,
+    subtitle: cutoff ? 'until' : 'date',
+  };
 }
 
-function continuousSince(input: Last24hDisplayInput): string | null {
-  const coverage = input.last24hCoverage;
-  if (typeof coverage !== 'number' || !Number.isFinite(coverage)) return null;
-  const fromMs = instantMs(input.last24hFrom);
-  const endMs = instantMs(input.lastMeasurementAt ?? input.computedAt);
-  if (fromMs === null || endMs === null) return null;
-  const span = endMs - fromMs;
-  if (fromMs < endMs - CONTINUOUS_LOOKBACK_MS || span <= 0) return null;
-  if ((coverage * DAY_MS) / span < COVERAGE_READY) return null;
-  return input.last24hFrom ? clockInJerusalem(input.last24hFrom) : null;
-}
-
-function instantMs(value: string | null): number | null {
-  if (!value) return null;
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
+/** Rain-day label YYYY-MM-DD as D.M with no leading zeros. */
+export function formatRainDayDate(isoDate: string | null): string | null {
+  if (!isoDate) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  if (utc.getUTCFullYear() !== year || utc.getUTCMonth() !== month - 1 || utc.getUTCDate() !== day) {
+    return null;
+  }
+  return `${day}.${month}`;
 }
 
 export function clockInJerusalem(instant: string): string | null {

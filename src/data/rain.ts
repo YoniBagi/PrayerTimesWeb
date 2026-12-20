@@ -23,7 +23,6 @@ export interface CumulativeSeries {
 
 export interface StationSummary {
   source: string | null;
-  lastMeasurementAt: string | null;
   computedAt: string | null;
   status: 'ok' | 'stale' | 'error' | null;
   seasonToDateMm: number | null;
@@ -34,11 +33,9 @@ export interface StationSummary {
   remainingToNormalMm: number | null;
   aboveNormalMm: number | null;
   rainDays: number | null;
-  last24hMm: number | null;
+  lastRainDayMm: number | null;
+  lastRainDayDate: string | null;
   last7dMm: number | null;
-  last24hCoverage: number | null;
-  last24hFrom: string | null;
-  recentCollectionStartedAt: string | null;
   dayCutoffLocal: string | null;
   distanceKm: number | null;
   tomorrow: TomorrowHint | null;
@@ -112,7 +109,6 @@ export function parseStationSummary(value: unknown): StationSummary | null {
   if (!row) return null;
   return {
     source: str(row.source),
-    lastMeasurementAt: str(row.lastMeasurementAt),
     computedAt: str(row.computedAt),
     status: statusOf(row.status),
     seasonToDateMm: num(row.seasonToDateMm),
@@ -123,11 +119,9 @@ export function parseStationSummary(value: unknown): StationSummary | null {
     remainingToNormalMm: num(row.remainingToNormalMm),
     aboveNormalMm: num(row.aboveNormalMm),
     rainDays: num(row.rainDays),
-    last24hMm: num(row.last24hMm),
+    lastRainDayMm: num(row.lastRainDayMm),
+    lastRainDayDate: str(row.lastRainDayDate),
     last7dMm: num(row.last7dMm),
-    last24hCoverage: num(row.last24hCoverage),
-    last24hFrom: str(row.last24hFrom),
-    recentCollectionStartedAt: str(row.recentCollectionStartedAt),
     dayCutoffLocal: str(row.dayCutoffLocal),
     distanceKm: num(row.distanceKm),
     tomorrow: parseTomorrow(row.tomorrow),
@@ -223,7 +217,7 @@ export function hasUsableSummary(station: StationSummary | null): boolean {
     station.remainingToNormalMm,
     station.aboveNormalMm,
     station.rainDays,
-    station.last24hMm,
+    station.lastRainDayMm,
     station.last7dMm,
   ];
   if (scalars.some(value => value !== null)) return true;

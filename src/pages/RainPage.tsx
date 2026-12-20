@@ -6,10 +6,9 @@ import { InfoBanner } from '../components/InfoBanner';
 import { SectionHeader } from '../components/PageHeader';
 import { SkeletonBlock } from '../components/Skeleton';
 import { CumulativeChart, HourlyChart, MonthlyChart } from '../components/rain/RainCharts';
-import { Last24hFigure } from '../components/rain/Last24hFigure';
+import { LastRainDayFigure } from '../components/rain/LastRainDayFigure';
 import { strings } from '../strings/he';
 import {
-  clockInJerusalem,
   diffDays,
   formatKm,
   formatWeekdayChip,
@@ -169,7 +168,7 @@ function RainBody({ rain, primary }: { rain: RainPageModel; primary: StationSumm
 
       <div className={styles.grid}>
         <Card>
-          <Last24hFigure station={primary} tone="card" />
+          <LastRainDayFigure station={primary} tone="card" />
         </Card>
         <InfoCard
           label={strings.rain_last_7_days}
@@ -388,8 +387,6 @@ function metaLine(primary: StationSummary): string {
   const parts: string[] = [strings.rain_source_station];
   const distance = formatKm(primary.distanceKm);
   if (distance) parts.push(strings.rain_approx_distance(distance));
-  const clock = primary.lastMeasurementAt ? clockInJerusalem(primary.lastMeasurementAt) : null;
-  if (clock) parts.push(strings.rain_last_measurement(clock));
   return parts.join(' · ');
 }
 

@@ -69,22 +69,6 @@ export function partialRainDayLabel(now: Date): string {
   return jerusalemDate(new Date(endMs));
 }
 
-/** XML timestamps are Israel standard time (UTC+2) all year. */
-export function xmlWinterTimeToInstant(xmlTime: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(xmlTime.trim());
-  if (!match) {
-    throw new Error("Invalid XML timestamp");
-  }
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const hour = Number(match[4]);
-  const minute = Number(match[5]);
-  const second = Number(match[6] ?? 0);
-  const utc = Date.UTC(year, month - 1, day, hour - 2, minute, second);
-  return new Date(utc).toISOString().replace(".000Z", "Z");
-}
-
 export function clockInJerusalem(iso: string): string {
   const fmt = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Jerusalem",

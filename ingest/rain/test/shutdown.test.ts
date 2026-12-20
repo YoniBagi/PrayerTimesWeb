@@ -104,7 +104,6 @@ function assertDeletedOnce(result: RunResult): void {
 
 const mockProviders = {
   RAIN_DAILY_PROVIDER: "mock",
-  RAIN_RECENT_PROVIDER: "mock",
   RAIN_FORECAST_PROVIDER: "mock",
 };
 

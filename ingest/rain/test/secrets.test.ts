@@ -41,7 +41,6 @@ test("dry-run does not read FIREBASE_SERVICE_ACCOUNT", async () => {
   const code = await main(["--dry-run"], {
     FIREBASE_SERVICE_ACCOUNT: planted,
     RAIN_DAILY_PROVIDER: "mock",
-    RAIN_RECENT_PROVIDER: "mock",
     RAIN_FORECAST_PROVIDER: "mock",
   });
   assert.equal(code, 0);
