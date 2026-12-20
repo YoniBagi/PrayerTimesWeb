@@ -16,6 +16,8 @@ export const strings = {
   rain_full_days: 'ימים מלאים',
   rain_collected_since: (date: string) => `נאסף מ-\u2066${date}\u2069 בלבד`,
   rain_partial_gap: 'חסרים נתונים לחלק מהשעות',
+  rain_partial_value: 'נתון חלקי',
+  rain_partial_since: (time: string) => `נאסף רק מאז \u2066${time}\u2069`,
   rain_wet_day: 'יום רטוב',
   rain_today: 'היום',
   rain_now: 'עכשיו',

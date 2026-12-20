@@ -37,30 +37,56 @@ export function showsEstimateTag(source: string | null | undefined): boolean {
   return source === 'mock' || source === 'openmeteo-estimate';
 }
 
-export type Last24hNote =
-  | null
-  | 'missing'
-  | { key: 'rain_collected_since'; time: string }
-  | { key: 'rain_partial_gap' };
+const COVERAGE_READY = 0.9;
+const CONTINUOUS_LOOKBACK_MS = 23 * 60 * 60 * 1000;
+
+export interface Last24hDisplayInput {
+  last24hMm: number | null;
+  last24hCoverage: number | null;
+  last24hFrom: string | null;
+  lastMeasurementAt: string | null;
+  computedAt: string | null;
+}
+
+export type Last24hDisplay =
+  | { showMm: true; mm: number | null; noteKey: null; time: null }
+  | { showMm: false; mm: null; noteKey: 'rain_partial_gap'; time: null }
+  | { showMm: false; mm: null; noteKey: 'rain_partial_since'; time: string };
 
 /**
- * coverage === 1 → no note.
- * coverage < 1 (or any non-1 number) and collection started within 24h → collected-since.
- * otherwise, when both fields exist → gap.
- * a null field → missing (the UI must not invent 0).
+ * windowEnd is lastMeasurementAt, or computedAt when that is missing.
+ * Coverage of at least 0.9 shows the stored millimetres, including a true 0.
+ * Anything lower, or a missing coverage, hides the number. The note is
+ * rain_partial_since only when collection since last24hFrom is continuous;
+ * otherwise it is rain_partial_gap. The clock is omitted when it cannot be formatted.
  */
-export function last24hNote(
-  input: { recentCollectionStartedAt: string | null; last24hCoverage: number | null },
-  now: string,
-): Last24hNote {
-  const { recentCollectionStartedAt, last24hCoverage } = input;
-  if (recentCollectionStartedAt === null || last24hCoverage === null) return MISSING;
-  if (last24hCoverage === 1) return null;
-  const age = Date.parse(now) - Date.parse(recentCollectionStartedAt);
-  if (age <= DAY_MS) {
-    return { key: 'rain_collected_since', time: clockInJerusalem(recentCollectionStartedAt) ?? '' };
+export function last24hDisplay(input: Last24hDisplayInput): Last24hDisplay {
+  const coverage = input.last24hCoverage;
+  if (typeof coverage === 'number' && Number.isFinite(coverage) && coverage >= COVERAGE_READY) {
+    const mm = typeof input.last24hMm === 'number' && Number.isFinite(input.last24hMm) ? input.last24hMm : null;
+    return { showMm: true, mm, noteKey: null, time: null };
   }
-  return { key: 'rain_partial_gap' };
+  const time = continuousSince(input);
+  if (time) return { showMm: false, mm: null, noteKey: 'rain_partial_since', time };
+  return { showMm: false, mm: null, noteKey: 'rain_partial_gap', time: null };
+}
+
+function continuousSince(input: Last24hDisplayInput): string | null {
+  const coverage = input.last24hCoverage;
+  if (typeof coverage !== 'number' || !Number.isFinite(coverage)) return null;
+  const fromMs = instantMs(input.last24hFrom);
+  const endMs = instantMs(input.lastMeasurementAt ?? input.computedAt);
+  if (fromMs === null || endMs === null) return null;
+  const span = endMs - fromMs;
+  if (fromMs < endMs - CONTINUOUS_LOOKBACK_MS || span <= 0) return null;
+  if ((coverage * DAY_MS) / span < COVERAGE_READY) return null;
+  return input.last24hFrom ? clockInJerusalem(input.last24hFrom) : null;
+}
+
+function instantMs(value: string | null): number | null {
+  if (!value) return null;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : null;
 }
 
 export function clockInJerusalem(instant: string): string | null {

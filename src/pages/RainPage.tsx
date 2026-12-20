@@ -6,6 +6,7 @@ import { InfoBanner } from '../components/InfoBanner';
 import { SectionHeader } from '../components/PageHeader';
 import { SkeletonBlock } from '../components/Skeleton';
 import { CumulativeChart, HourlyChart, MonthlyChart } from '../components/rain/RainCharts';
+import { Last24hFigure } from '../components/rain/Last24hFigure';
 import { strings } from '../strings/he';
 import {
   clockInJerusalem,
@@ -13,7 +14,6 @@ import {
   formatKm,
   formatWeekdayChip,
   jerusalemDate,
-  last24hNote,
   nextRainyForecastDay,
   seasonAxis,
   showsEstimateTag,
@@ -71,7 +71,6 @@ function RainBody({ rain, primary }: { rain: RainPageModel; primary: StationSumm
   const rainy = rain.forecastDown ? null : nextRainyForecastDay(rain.forecast?.daily ?? null);
   const rainyMm = rainy ? mmText(rainy.mm) : null;
   const banner = bannerText(rain);
-  const note = coverageNote(primary, rain.now);
   const months = monthBars(primary, anchor);
   const cumulative = primary.cumulative;
   const showCumulative = !!cumulative && (hasNumbers(cumulative.current) || hasNumbers(cumulative.normal) || hasNumbers(cumulative.last));
@@ -169,7 +168,9 @@ function RainBody({ rain, primary }: { rain: RainPageModel; primary: StationSumm
       </div>
 
       <div className={styles.grid}>
-        <InfoCard label={strings.rain_last_24h} value={primary.last24hMm} note={note} />
+        <Card>
+          <Last24hFigure station={primary} tone="card" />
+        </Card>
         <InfoCard
           label={strings.rain_last_7_days}
           value={primary.last7dMm}
@@ -372,19 +373,6 @@ function bannerText(rain: RainPageModel): string | null {
     return strings.rain_stale(when ?? strings.rain_no_data);
   }
   return null;
-}
-
-function coverageNote(station: StationSummary, now: Date): string | null {
-  const note = last24hNote(
-    {
-      recentCollectionStartedAt: station.recentCollectionStartedAt,
-      last24hCoverage: station.last24hCoverage,
-    },
-    now.toISOString(),
-  );
-  if (!note || note === 'missing') return null;
-  if (note.key === 'rain_partial_gap') return strings.rain_partial_gap;
-  return strings.rain_collected_since(note.time);
 }
 
 function monthBars(station: StationSummary, anchor: string | null) {

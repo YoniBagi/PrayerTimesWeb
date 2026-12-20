@@ -6,7 +6,10 @@ import {
   fullSeasonNormalDaily,
   last7PublishedMm,
   last24hCoverageRatio,
+  last24hFrom,
   latestPoint,
+  mergeRaw10Samples,
+  RAW10_KEEP_MS,
   monthlyActual,
   remainingAndAbove,
   roundMm,
@@ -38,8 +41,6 @@ import {
   type SummaryField,
   type SummarySnapshot,
 } from "./write-plan.ts";
-
-const RAW_KEEP_MS = 26 * 60 * 60 * 1000;
 
 export interface IngestSources {
   daily: () => Promise<DailyParse>;
@@ -190,9 +191,14 @@ function planStation(input: {
   const lastReading = recentOk
     ? readings.reduce((max, reading) => (reading.at > max.at ? reading : max))
     : null;
-  const readingPairs = readings.map((reading) => [reading.at, reading.mm] as [string, number]);
+  const storedRaw = input.previous.raw10[input.apiId] ?? {};
+  const merged = recentOk
+    ? mergeRaw10Samples({ stored: storedRaw, current: readings, nowMs: input.now.getTime(), keepMs: RAW10_KEEP_MS })
+    : { samples: [], prunedEpochs: [] as string[], currentWrite: {} as Record<string, number> };
+  const readingPairs = merged.samples.map((sample) => [sample.at, sample.mm] as [string, number]);
   const last24hMm = lastReading ? sumRolling24h(readingPairs, lastReading.at) : null;
   const last24hCoverage = lastReading ? last24hCoverageRatio(readingPairs, lastReading.at) : null;
+  const from = lastReading ? last24hFrom(readingPairs, lastReading.at) : null;
 
   const seasonStart = latest ? `${seasonIdForDate(latest.date).slice(0, 4)}-08-01` : null;
   const lastSeason = input.previous.lastSeasonRa[input.apiId] ?? null;
@@ -249,6 +255,7 @@ function planStation(input: {
     next.lastMeasurementAt = lastReading.at;
     next.last24hMm = last24hMm;
     next.last24hCoverage = last24hCoverage;
+    next.last24hFrom = from;
     next.recentCollectionStartedAt = recentCollectionStartedAt;
   }
   if (input.normals) next.seasonNormalMm = input.normals.annualMm;
@@ -280,7 +287,7 @@ function planStation(input: {
     previous,
   });
 
-  const raw = raw10Plan(input.apiId, readings, input.previous.raw10[input.apiId] ?? {}, input.now, recentOk);
+  const raw = raw10Plan(recentOk, merged.currentWrite, merged.prunedEpochs);
   const dailyRecords: StationPlan["daily"] = {};
   if (dailyOk && seasonStart) {
     const season = seasonIdForDate(latest!.date);
@@ -390,22 +397,12 @@ function withNormals(
 }
 
 function raw10Plan(
-  apiId: number,
-  readings: XmlReading[],
-  previous: Record<string, number>,
-  now: Date,
   recentOk: boolean,
+  currentWrite: Record<string, number>,
+  prunedEpochs: readonly string[],
 ): { set: Record<string, number>; deleteKeys: string[] } {
   if (!recentOk) return { set: {}, deleteKeys: [] };
-  const set: Record<string, number> = {};
-  for (const reading of readings) {
-    const epochMin = String(Math.floor(Date.parse(reading.at) / 60000));
-    set[epochMin] = reading.mm;
-  }
-  const cutoff = Math.floor((now.getTime() - RAW_KEEP_MS) / 60000);
-  const deleteKeys = Object.keys(previous).filter((key) => Number(key) < cutoff && !(key in set));
-  void apiId;
-  return { set, deleteKeys };
+  return { set: currentWrite, deleteKeys: [...prunedEpochs] };
 }
 
 function metaUpdate(rows: StationMeta[]): Record<string, JsonValue> {
@@ -456,6 +453,7 @@ function formatSample(
         `last7dMm=${show(set.last7dMm)}`,
         `last24hMm=${show(set.last24hMm)}`,
         `last24hCoverage=${show(set.last24hCoverage)}`,
+        `last24hFrom=${show(set.last24hFrom)}`,
         `rainDays=${show(set.rainDays)}`,
         `lastSeasonToDateMm=${show(set.lastSeasonToDateMm)}`,
         `cumulativeDays=${cumulativeDays(plans[id]?.series?.cumulative)}`,

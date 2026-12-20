@@ -4,14 +4,13 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   addDays,
-  clockInJerusalem,
   cumulativeDayIndex,
   formatChartDate,
   formatKm,
   formatMm,
   formatPercent,
   isStale,
-  last24hNote,
+  last24hDisplay,
   relativeUpdate,
   showsEstimateTag,
   showsTomorrowLine,
@@ -28,12 +27,17 @@ const vectors = JSON.parse(readFileSync(vectorsPath, 'utf8')) as {
   formatPercent: [number | null, string][];
   isStale: { now: string; cases: [string, boolean][] };
   estimateTag: { cases: [string, boolean][] };
-  last24hNote: {
-    now: string;
-    cases: [
-      { recentCollectionStartedAt: string | null; last24hCoverage: number | null },
-      string | null,
-    ][];
+  last24hDisplay: {
+    cases: {
+      last24hMm: number | null;
+      last24hCoverage: number | null;
+      last24hFrom: string | null;
+      lastMeasurementAt: string | null;
+      computedAt: string | null;
+      showMm: boolean;
+      mmText: string | null;
+      note: string | null;
+    }[];
   };
   tomorrowLine: { cases: [{ mm: number } | null, boolean][] };
   relativeAgo: { cases: ['minutes' | 'hours', number, string, string][] };
@@ -62,23 +66,24 @@ test('shared rain-format-vectors.json', () => {
   for (const [source, expected] of vectors.estimateTag.cases) {
     assert.equal(showsEstimateTag(source), expected);
   }
-  for (const [input, display] of vectors.last24hNote.cases) {
-    const note = last24hNote(input, vectors.last24hNote.now);
-    if (display === null) {
-      assert.equal(note, null);
-    } else if (display === 'missing') {
-      assert.equal(note, 'missing');
-    } else if (display === strings.rain_partial_gap) {
-      assert.deepEqual(note, { key: 'rain_partial_gap' });
+  for (const item of vectors.last24hDisplay.cases) {
+    const view = last24hDisplay(item);
+    assert.equal(view.showMm, item.showMm);
+    if (item.showMm) {
+      assert.equal(view.mm === null ? 'missing' : formatMm(view.mm), item.mmText);
+      assert.equal(view.noteKey, null);
     } else {
-      assert.equal(note && typeof note === 'object' ? note.key : null, 'rain_collected_since');
-      assert.ok(note && typeof note === 'object' && note.key === 'rain_collected_since');
-      if (note && typeof note === 'object' && note.key === 'rain_collected_since') {
-        assert.equal(strings.rain_collected_since(note.time), display);
-        assert.equal(note.time, clockInJerusalem(input.recentCollectionStartedAt ?? ''));
-      }
+      assert.equal(view.showMm, false);
+      const note = view.noteKey === 'rain_partial_since'
+        ? strings.rain_partial_since(view.time)
+        : strings.rain_partial_gap;
+      assert.equal(note, item.note);
+      assert.equal(note.includes('null'), false);
+      assert.equal(note.includes('00:00'), false);
+      assert.equal(view.noteKey === 'rain_partial_gap' || view.noteKey === 'rain_partial_since', true);
     }
   }
+  assert.equal(Object.keys(strings).filter(key => key.startsWith('rain_')).length, 76);
   for (const [tomorrow, shown] of vectors.tomorrowLine.cases) {
     assert.equal(showsTomorrowLine(tomorrow), shown);
   }

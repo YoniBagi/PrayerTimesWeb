@@ -14,6 +14,7 @@ export const RECENT_FIELDS = [
   "lastMeasurementAt",
   "last24hMm",
   "last24hCoverage",
+  "last24hFrom",
   "recentCollectionStartedAt",
 ] as const;
 
