@@ -45,21 +45,21 @@ function forecast(now: Date) {
   };
 }
 
-test("lastPublishedRainDay uses the same partial-day boundary as last7PublishedMm", () => {
+test("lastPublishedRainDay excludes the still-open IMS opening date and returns the closing date", () => {
   const points = [
     point("2026-12-13", 1.2),
-    point("2026-12-14", 0),
-    point("2026-12-15", 4.25),
-    point("2026-12-16", 9),
+    point("2026-12-14", 4.25),
+    point("2026-12-15", 9),
+    point("2026-12-16", 8),
   ];
   assert.deepEqual(lastPublishedRainDay(points, "2026-12-16"), { mm: 4.3, date: "2026-12-15" });
-  assert.deepEqual(lastPublishedRainDay(points, "2026-12-15"), { mm: 0, date: "2026-12-14" });
+  assert.deepEqual(lastPublishedRainDay(points, "2026-12-15"), { mm: 1.2, date: "2026-12-14" });
 });
 
 test("lastPublishedRainDay skips a closed day whose RD is null and returns nulls when none remain", () => {
-  const points = [point("2026-12-14", 2.2), point("2026-12-15", null)];
+  const points = [point("2026-12-13", 2.2), point("2026-12-14", null), point("2026-12-15", 9)];
   assert.deepEqual(lastPublishedRainDay(points, "2026-12-16"), { mm: 2.2, date: "2026-12-14" });
-  assert.deepEqual(lastPublishedRainDay([point("2026-12-16", 3)], "2026-12-16"), { mm: null, date: null });
+  assert.deepEqual(lastPublishedRainDay([point("2026-12-15", 3)], "2026-12-16"), { mm: null, date: null });
   assert.deepEqual(lastPublishedRainDay([], "2026-12-16"), { mm: null, date: null });
 });
 
@@ -85,7 +85,7 @@ test("an in-progress rain day is never written as lastRainDay", async () => {
       forecast: async () => forecast(afterCutoff),
     },
   });
-  assert.equal(closed.stations[121].set.lastRainDayMm, 6.4);
+  assert.equal(closed.stations[121].set.lastRainDayMm, 1.1);
   assert.equal(closed.stations[121].set.lastRainDayDate, "2026-12-15");
 
   const stillOpen = await buildIngestPlan({
@@ -99,7 +99,7 @@ test("an in-progress rain day is never written as lastRainDay", async () => {
       forecast: async () => forecast(beforeCutoff),
     },
   });
-  assert.equal(stillOpen.stations[121].set.lastRainDayMm, 6.4);
+  assert.equal(stillOpen.stations[121].set.lastRainDayMm, 1.1);
   assert.equal(stillOpen.stations[121].set.lastRainDayDate, "2026-12-15");
 });
 
@@ -121,9 +121,9 @@ test("dayCutoffLocal follows lastRainDayDate across a DST change", async () => {
       forecast: async () => forecast(winterNow),
     },
   });
-  assert.equal(winter.stations[121].set.lastRainDayDate, "2026-12-14");
+  assert.equal(winter.stations[121].set.lastRainDayDate, "2026-12-15");
   assert.equal(winter.stations[121].set.dayCutoffLocal, "08:00");
-  assert.equal(dayCutoffLocal("2026-12-14"), "08:00");
+  assert.equal(dayCutoffLocal("2026-12-15"), "08:00");
 
   const afterDstEnd = new Date("2026-10-26T12:00:00+02:00");
   const dst = await buildIngestPlan({
@@ -134,8 +134,8 @@ test("dayCutoffLocal follows lastRainDayDate across a DST change", async () => {
     sources: {
       daily: async () => ({
         stations: {
-          121: { points: [point("2026-10-24", 3.2)] },
-          74: { points: [point("2026-10-24", 1)] },
+          121: { points: [point("2026-10-23", 3.2)] },
+          74: { points: [point("2026-10-23", 1)] },
         },
       }),
       stations: async () => [],
@@ -176,6 +176,6 @@ test("the RTDB update nulls retired 24h summary fields and deletes raw10", async
     assert.equal(update[`summary/${id}/lastMeasurementAt`], null);
   }
   assert.equal(update["summary/121/lastRainDayMm"], 1.5);
-  assert.equal(update["summary/121/lastRainDayDate"], "2026-12-14");
+  assert.equal(update["summary/121/lastRainDayDate"], "2026-12-15");
   assert.equal(Object.keys(update).some((key) => key.startsWith("raw10/")), false);
 });

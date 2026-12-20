@@ -7,7 +7,7 @@
 
 const MISSING = 'missing';
 const DAY_MS = 24 * 60 * 60 * 1000;
-const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
 const TZ = 'Asia/Jerusalem';
 
 /** Half-up to a tenth, then an integer once the rounded tenth is at least 100. */
@@ -27,9 +27,9 @@ export function formatPercent(value: number | null): string {
   return String(Math.floor(value + 0.5 + 1e-9));
 }
 
-/** Stale means strictly more than 6 hours. */
+/** Stale means strictly more than 12 hours. */
 export function isStale(lastMeasurementAt: string, now: string): boolean {
-  return Date.parse(now) - Date.parse(lastMeasurementAt) > SIX_HOURS_MS;
+  return Date.parse(now) - Date.parse(lastMeasurementAt) > TWELVE_HOURS_MS;
 }
 
 /** Estimate tag only for backup sources. ims-site and ims-api are measurements. */

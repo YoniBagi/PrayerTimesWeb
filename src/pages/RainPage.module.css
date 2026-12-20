@@ -249,6 +249,7 @@
 .infoMissing {
   font-size: 14px;
   font-weight: 600;
+  color: var(--color-on-surface-variant);
 }
 
 .infoSub {

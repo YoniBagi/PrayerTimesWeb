@@ -118,13 +118,13 @@
   },
   {
    "id": "last-rain-day",
-   "_why": "Latest closed RD. The in-progress rain day labeled partialLabel is excluded. A true 0 is kept.",
+   "_why": "IMS keys are opening dates. The still-open rain day starts on partialLabel minus one day. The returned date is the closing date.",
    "partialLabel": "2026-12-16",
    "points": [
     { "date": "2026-12-13", "rd": 1.2, "ra": 10, "ap": 8, "rpp": 80, "rps": 2 },
-    { "date": "2026-12-14", "rd": 0, "ra": 10, "ap": 8, "rpp": 80, "rps": 2 },
-    { "date": "2026-12-15", "rd": 4.25, "ra": 14.3, "ap": 8, "rpp": 80, "rps": 2 },
-    { "date": "2026-12-16", "rd": 9, "ra": 23.3, "ap": 8, "rpp": 80, "rps": 2 }
+    { "date": "2026-12-14", "rd": 4.25, "ra": 14.3, "ap": 8, "rpp": 80, "rps": 2 },
+    { "date": "2026-12-15", "rd": 9, "ra": 23.3, "ap": 8, "rpp": 80, "rps": 2 },
+    { "date": "2026-12-16", "rd": 8, "ra": 31.3, "ap": 8, "rpp": 80, "rps": 2 }
    ],
    "expect": {
     "mm": 4.3,

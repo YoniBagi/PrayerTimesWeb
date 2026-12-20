@@ -100,7 +100,7 @@ test("one station's rejected daily values do not clear the other station", async
   assert.equal(plan.stations[121].set.seasonToDateMm, 40);
   assert.equal(plan.stations[121].set.last7dMm, 1.2);
   assert.equal(plan.stations[121].set.lastRainDayMm, 1.2);
-  assert.equal(plan.stations[121].set.lastRainDayDate, "2026-12-14");
+  assert.equal(plan.stations[121].set.lastRainDayDate, "2026-12-15");
   assert.equal("monthly" in plan.stations[121].set, false);
   assert.equal("cumulative" in plan.stations[121].set, false);
   assert.ok(Array.isArray(plan.stations[121].series?.monthly));
@@ -134,7 +134,7 @@ test("fresh daily data stays ok and writes the last closed rain day", async () =
   assert.equal(plan.stations[121].set.status, "ok");
   assert.equal(plan.stations[74].set.status, "ok");
   assert.equal(plan.stations[121].set.lastRainDayMm, 1);
-  assert.equal(plan.stations[121].set.lastRainDayDate, "2026-12-14");
+  assert.equal(plan.stations[121].set.lastRainDayDate, "2026-12-15");
   assert.equal(plan.stations[74].set.lastRainDayMm, 0);
   assert.equal(plan.failJob, false);
 });

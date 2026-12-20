@@ -53,7 +53,7 @@ npm run seed -- --dry-run
 
 `/rain/summary/{121|74}` is the node the home card reads. It holds scalars only: `source`, `computedAt`, `status`, `seasonToDateMm`, `normalToDateMm`, `percentOfNormal`, `seasonNormalMm`, `lastSeasonToDateMm`, `remainingToNormalMm`, `aboveNormalMm`, `rainDays`, `last7dMm`, `lastRainDayMm`, `lastRainDayDate`, `dayCutoffLocal`, `distanceKm`, and `tomorrow`. `monthly` and `cumulative` are not written there. Each ingest update sets those two summary keys to null so an older payload cannot stay behind. The same update also sets the retired 24-hour keys to null: `last24hMm`, `last24hCoverage`, `last24hFrom`, `recentCollectionStartedAt`, and `lastMeasurementAt`.
 
-`lastRainDayMm` and `lastRainDayDate` are the latest closed IMS rain day (`RD`). The in-progress rain day, whose label is `partialRainDayLabel(now)`, is never included. The rain day ends at 08:00 Israel standard time or 09:00 Israel daylight time. `lastRainDayDate` is `YYYY-MM-DD`. A true 0 mm is stored as 0. When no closed day with an RD exists, both fields are null.
+`lastRainDayMm` and `lastRainDayDate` are the latest closed IMS rain day (`RD`). IMS daily keys are the opening date of the rain day: `2026-12-19` covers 19 Dec 08:00 through 20 Dec 08:00 in winter. The still-open rain day starts on `addDays(partialRainDayLabel(now), -1)` and is never included. `lastRainDayDate` is the closing date (`YYYY-MM-DD`). A true 0 mm is stored as 0. When no closed day with an RD exists, both fields are null.
 
 `dayCutoffLocal` is `08:00` or `09:00` for `lastRainDayDate` when that date is known, otherwise for today's Jerusalem date. Using the rain-day date keeps the cutoff correct across a daylight-saving change.
 

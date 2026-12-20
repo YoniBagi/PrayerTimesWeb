@@ -20,12 +20,12 @@
     [null, "missing"]
   ],
   "isStale": {
-    "_assumption": "stale means strictly more than 6 hours",
+    "_assumption": "stale means strictly more than 12 hours",
     "now": "2026-12-15T22:00:00+02:00",
     "cases": [
-      ["2026-12-15T16:01:00+02:00", false],
-      ["2026-12-15T16:00:00+02:00", false],
-      ["2026-12-15T15:59:00+02:00", true]
+      ["2026-12-15T10:01:00+02:00", false],
+      ["2026-12-15T10:00:00+02:00", false],
+      ["2026-12-15T09:59:00+02:00", true]
     ]
   },
   "estimateTag": {

@@ -158,8 +158,8 @@ test('relative time uses the Jerusalem calendar', () => {
     kind: 'yesterday',
     time: '18:00',
   });
-  assert.equal(isStale('2026-12-15T16:00:00+02:00', now), false);
-  assert.equal(isStale('2026-12-15T15:59:00+02:00', now), true);
+  assert.equal(isStale('2026-12-15T10:00:00+02:00', now), false);
+  assert.equal(isStale('2026-12-15T09:59:00+02:00', now), true);
 });
 
 test('home tomorrow line uses only the summary hint', () => {

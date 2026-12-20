@@ -23,7 +23,9 @@ export function buildPreview(kind: string, now: Date): PreviewNodes | null {
   const elapsed = Math.max(1, Math.min(axis.days, diffDays(axis.start, today) + 1));
   const fresh = new Date(now.getTime() - 12 * 60 * 1000).toISOString();
   const recent = new Date(now.getTime() - 30 * 60 * 1000).toISOString();
-  const measured = kind === 'stale' ? yesterdayEvening(now) : kind === 'error' ? recent : fresh;
+  const measured = kind === 'stale'
+    ? new Date(now.getTime() - 13 * 60 * 60 * 1000).toISOString()
+    : kind === 'error' ? recent : fresh;
 
   const primary = station({
     measured,
@@ -39,7 +41,7 @@ export function buildPreview(kind: string, now: Date): PreviewNodes | null {
     aboveNormalMm: 0,
     rainDays: 14,
     lastRainDayMm: 2.4,
-    lastRainDayDate: addDays(today, -1),
+    lastRainDayDate: today,
     last7dMm: 13.5,
     dayCutoffLocal: cutoff(now),
     elapsed,
@@ -218,13 +220,6 @@ function sampleDays(values: number[], step: number, includePartial: boolean): nu
   const grid = (out.length - 1) * step;
   if (includePartial && lastDay !== grid) out.push(values[lastDay]);
   return out;
-}
-
-function yesterdayEvening(now: Date): string {
-  const today = jerusalemDate(now.toISOString());
-  if (!today) return new Date(now.getTime() - 20 * 60 * 60 * 1000).toISOString();
-  const offset = cutoff(now) === '09:00' ? '+03:00' : '+02:00';
-  return `${addDays(today, -1)}T18:00:00${offset}`;
 }
 
 function cutoff(now: Date): '08:00' | '09:00' {

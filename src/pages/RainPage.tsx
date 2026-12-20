@@ -168,7 +168,7 @@ function RainBody({ rain, primary }: { rain: RainPageModel; primary: StationSumm
 
       <div className={styles.grid}>
         <Card>
-          <LastRainDayFigure station={primary} tone="card" />
+          <LastRainDayFigure station={primary} />
         </Card>
         <InfoCard
           label={strings.rain_last_7_days}

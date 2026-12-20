@@ -87,21 +87,23 @@ export function countRainDays(points: readonly DailyPoint[]): number | null {
 }
 
 /**
- * Latest closed IMS rain day. The in-progress day (`partialLabel` from
- * `partialRainDayLabel`) is never included. A closed day with a null RD is
- * skipped. Millimetres are rounded to 0.1. Missing data is null, never 0.
+ * Latest closed IMS rain day. IMS daily keys are the opening date of the rain
+ * day, so the still-open day starts on `addDays(partialLabel, -1)` and is never
+ * included. The returned date is the closing date. A closed day with a null RD
+ * is skipped. Millimetres are rounded to 0.1. Missing data is null, never 0.
  */
 export function lastPublishedRainDay(
   points: readonly DailyPoint[],
   partialLabel: string,
 ): { mm: number | null; date: string | null } {
+  const openStart = addDays(partialLabel, -1);
   let latest: DailyPoint | null = null;
   for (const point of points) {
-    if (point.date >= partialLabel || point.rd === null) continue;
+    if (point.date >= openStart || point.rd === null) continue;
     if (!latest || point.date > latest.date) latest = point;
   }
   if (!latest || latest.rd === null) return { mm: null, date: null };
-  return { mm: Math.round(latest.rd * 10) / 10, date: latest.date };
+  return { mm: Math.round(latest.rd * 10) / 10, date: addDays(latest.date, 1) };
 }
 
 export function last7PublishedMm(points: readonly DailyPoint[], partialLabel: string): number | null {

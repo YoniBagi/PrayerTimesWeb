@@ -17,9 +17,9 @@ export function formatPercent(value: number | null): string {
   return String(Math.floor(value + 0.5 + 1e-9));
 }
 
-/** Stale means strictly more than 6 hours. */
+/** Stale means strictly more than 12 hours. */
 export function isStale(lastMeasurementAt: string, now: string): boolean {
-  return Date.parse(now) - Date.parse(lastMeasurementAt) > 6 * 60 * 60 * 1000;
+  return Date.parse(now) - Date.parse(lastMeasurementAt) > 12 * 60 * 60 * 1000;
 }
 
 export function showsEstimateTag(source: string): boolean {
