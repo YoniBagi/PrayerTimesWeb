@@ -14,7 +14,7 @@ export function emptyPrevious(): PreviousState {
   return {
     summary: { 121: null, 74: null },
     forecast: null,
-    lastSeasonRa: { 121: null, 74: null },
+    dailySeasons: { 121: null, 74: null },
   };
 }
 
@@ -27,11 +27,11 @@ export async function main(argv: readonly string[], env: NodeJS.ProcessEnv): Pro
     if (!dryRun && account) {
       try {
         const db = await openDatabase(account);
-        const stored = await readPrevious(db, now);
+        const stored = await readPrevious(db);
         previous = {
           summary: stored.summary,
           forecast: stored.forecast,
-          lastSeasonRa: stored.lastSeasonRa,
+          dailySeasons: stored.dailySeasons,
         };
       } catch (error) {
         if (error instanceof Error && error.message.startsWith("Firebase admin failed")) throw error;

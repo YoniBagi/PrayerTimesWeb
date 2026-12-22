@@ -32,7 +32,7 @@ function previous(): PreviousState {
       74: { seasonToDateMm: 80, status: "ok" },
     },
     forecast: null,
-    lastSeasonRa: { 121: null, 74: null },
+    dailySeasons: { 121: null, 74: null },
   };
 }
 

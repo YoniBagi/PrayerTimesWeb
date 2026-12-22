@@ -5,12 +5,14 @@ import { loadNormals } from "./normals.ts";
 import { applySeason, closeDatabase, openDatabase } from "./rtdb.ts";
 import { loadServiceAccount } from "./secrets.ts";
 import { isDryRun } from "./run.ts";
+import { previousSeasonId } from "./time.ts";
 
 export async function main(argv: readonly string[], env: NodeJS.ProcessEnv): Promise<number> {
   try {
     const dryRun = isDryRun(argv, env);
+    const now = new Date();
     const normals = loadNormals();
-    const seasons = await fetchLastSeason();
+    const seasons = await fetchLastSeason(undefined, now);
     const lines = seasons.map(
       (season) =>
         `station ${season.apiId} season ${season.season} days=${season.days.length} totalMm=${season.seasonTotalMm} archiveMax=${season.archiveMax}`,
@@ -30,7 +32,9 @@ export async function main(argv: readonly string[], env: NodeJS.ProcessEnv): Pro
       }
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("Firebase admin failed")) throw error;
-      throw new Error("Could not write the 2025-26 season. Check FIREBASE_SERVICE_ACCOUNT and database access.");
+      throw new Error(
+        `Could not write the ${previousSeasonId(now)} season. Check FIREBASE_SERVICE_ACCOUNT and database access.`,
+      );
     }
     console.log("wrote last complete season and 1991-2020 normals");
     return 0;

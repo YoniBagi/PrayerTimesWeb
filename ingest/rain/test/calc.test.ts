@@ -17,9 +17,17 @@ import {
   weeklyCumulative,
 } from "../src/calc.ts";
 import type { IngestPlan } from "../src/pipeline.ts";
-import { planToUpdate, previousSeasonRa, seasonUpdate } from "../src/rtdb.ts";
+import { dailySeasonRa, planToUpdate, seasonUpdate } from "../src/rtdb.ts";
 import { vectorStationMap } from "../src/stations.ts";
-import { addDays, dayCutoffLocal, lastSeasonCompareDate, previousSeasonId, seasonIdForDate } from "../src/time.ts";
+import {
+  addDays,
+  dayCutoffLocal,
+  lastCompleteSeason,
+  lastSeasonCompareDate,
+  previousSeasonId,
+  previousSeasonIdFromSeason,
+  seasonIdForDate,
+} from "../src/time.ts";
 import { buildSeriesWrite, buildStationWrite, type JsonValue, type SeriesWrite } from "../src/write-plan.ts";
 
 const vectors = JSON.parse(
@@ -260,12 +268,22 @@ test("tomorrow is the forecast day dated tomorrow, not a fixed index", () => {
 test("previous season after 1 August 2027 is 2026-27, not the hardcoded 2025-26", () => {
   const afterAugust = new Date("2027-08-02T12:00:00+03:00");
   assert.equal(previousSeasonId(afterAugust), "2026-27");
+  assert.deepEqual(lastCompleteSeason(afterAugust), {
+    id: "2026-27",
+    start: "2026-08-01",
+    end: "2027-07-31",
+  });
   const daily = {
     "2025-26": { "2025-12-01": { ra: 1 } },
     "2026-27": { "2026-12-01": { ra: 9 } },
   };
-  assert.deepEqual(previousSeasonRa(daily, afterAugust), { "2026-12-01": 9 });
+  assert.deepEqual(dailySeasonRa(daily), {
+    "2025-26": { "2025-12-01": 1 },
+    "2026-27": { "2026-12-01": 9 },
+  });
   assert.equal(previousSeasonId(new Date("2027-07-31T12:00:00+03:00")), "2025-26");
+  assert.equal(previousSeasonIdFromSeason("2026-27"), "2025-26");
+  assert.equal(previousSeasonIdFromSeason("2027-28"), "2026-27");
 });
 
 test("a 366-day season keeps the final day on last and normal", () => {

@@ -2,7 +2,7 @@ import { expandCompleteSeason } from "./calc.ts";
 import { getWithPolicy, JSON_HEADERS, type Transport } from "./http.ts";
 import { ckanSearchSchema } from "./schema.ts";
 import { STATIONS } from "./stations.ts";
-import { LAST_COMPLETE_SEASON } from "./time.ts";
+import { lastCompleteSeason } from "./time.ts";
 
 export const CKAN_DATASET_ID = "a63133ab-a03a-49b6-8c1b-a5de10197a5b";
 const PACKAGE_SHOW = `https://data.gov.il/api/3/action/package_show?id=${CKAN_DATASET_ID}`;
@@ -22,22 +22,18 @@ export interface SeasonSeed {
   seasonTotalMm: number;
 }
 
-export async function fetchLastSeason(transport?: Transport): Promise<SeasonSeed[]> {
+export async function fetchLastSeason(transport?: Transport, now: Date = new Date()): Promise<SeasonSeed[]> {
+  const season = lastCompleteSeason(now);
   const resourceId = await resolveDailyResource(transport);
   const seeds: SeasonSeed[] = [];
   for (const station of STATIONS) {
     const rows = await fetchStationRows(resourceId, station.govDataId, transport);
     const archiveMax = rows.reduce((max, row) => (row.date > max ? row.date : max), "");
-    const days = expandCompleteSeason(
-      rows,
-      archiveMax,
-      LAST_COMPLETE_SEASON.start,
-      LAST_COMPLETE_SEASON.end,
-    );
+    const days = expandCompleteSeason(rows, archiveMax, season.start, season.end);
     const seasonTotalMm = days.length ? days[days.length - 1].ra : 0;
     seeds.push({
       apiId: station.apiId,
-      season: LAST_COMPLETE_SEASON.id,
+      season: season.id,
       archiveMax,
       days,
       seasonTotalMm,

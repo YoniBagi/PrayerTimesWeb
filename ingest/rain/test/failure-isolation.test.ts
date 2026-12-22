@@ -21,7 +21,7 @@ function previous(): PreviousState {
       74: { seasonToDateMm: 80, lastRainDayMm: 0.4, lastRainDayDate: "2026-12-14", status: "ok", source: "ims-site" },
     },
     forecast: { fetchedAt: "2026-12-15T20:00:00Z", status: "ok", total7dMm: 4 },
-    lastSeasonRa: { 121: null, 74: null },
+    dailySeasons: { 121: null, 74: null },
   };
 }
 
@@ -80,7 +80,7 @@ test("one station's rejected daily values do not clear the other station", async
     previous: {
       summary: { 121: null, 74: null },
       forecast: null,
-      lastSeasonRa: { 121: null, 74: null },
+      dailySeasons: { 121: null, 74: null },
     },
     normals,
     sourceName: "ims-site",
@@ -116,7 +116,7 @@ test("fresh daily data stays ok and writes the last closed rain day", async () =
     previous: {
       summary: { 121: null, 74: null },
       forecast: null,
-      lastSeasonRa: { 121: null, 74: null },
+      dailySeasons: { 121: null, 74: null },
     },
     normals,
     sourceName: "ims-site",

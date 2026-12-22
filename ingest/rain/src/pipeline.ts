@@ -24,6 +24,7 @@ import {
   isRainySeasonMonth,
   jerusalemDate,
   partialRainDayLabel,
+  previousSeasonIdFromSeason,
   seasonIdForDate,
 } from "./time.ts";
 import {
@@ -46,7 +47,8 @@ export interface IngestSources {
 export interface PreviousState {
   summary: Record<number, SummarySnapshot | null>;
   forecast: ForecastSnapshot | null;
-  lastSeasonRa: Record<number, Record<string, number> | null>;
+  /** RA by date, keyed by station then season id. The pipeline picks the season before `latest.date`. */
+  dailySeasons: Record<number, Record<string, Record<string, number>> | null>;
 }
 
 export interface StationPlan {
@@ -168,8 +170,11 @@ function planStation(input: {
   else if (!input.dailySourceOk) problems.push("daily source failed");
 
   const latest = dailyOk ? latestPoint(points) : null;
-  const seasonStart = latest ? `${seasonIdForDate(latest.date).slice(0, 4)}-08-01` : null;
-  const lastSeason = input.previous.lastSeasonRa[input.apiId] ?? null;
+  const currentSeason = latest ? seasonIdForDate(latest.date) : null;
+  const seasonStart = currentSeason ? `${currentSeason.slice(0, 4)}-08-01` : null;
+  const lastSeasonId = currentSeason ? previousSeasonIdFromSeason(currentSeason) : null;
+  const storedSeasons = input.previous.dailySeasons[input.apiId] ?? null;
+  const lastSeason = lastSeasonId && storedSeasons ? (storedSeasons[lastSeasonId] ?? null) : null;
   const compareDate = latest ? lastSeasonDate(latest.date) : null;
   const lastSeasonToDateMm =
     compareDate && lastSeason ? (lastSeason[compareDate] ?? null) : null;
@@ -239,18 +244,17 @@ function planStation(input: {
           currentDaily: cumulative.current,
           seasonStart,
           normals: input.normals,
-          lastByDate: input.previous.lastSeasonRa[input.apiId] ?? null,
+          lastByDate: lastSeason,
         })
       : undefined,
     previous,
   });
 
   const dailyRecords: StationPlan["daily"] = {};
-  if (dailyOk && seasonStart) {
-    const season = seasonIdForDate(latest!.date);
+  if (dailyOk && seasonStart && currentSeason) {
     for (const point of points) {
       if (point.date < seasonStart) continue;
-      dailyRecords[`${season}/${point.date}`] = {
+      dailyRecords[`${currentSeason}/${point.date}`] = {
         rd: point.rd,
         ra: point.ra,
         ap: point.ap,
@@ -264,7 +268,7 @@ function planStation(input: {
     set: write.set,
     series,
     daily: dailyRecords,
-    season: latest ? seasonIdForDate(latest.date) : null,
+    season: currentSeason,
     problems,
   };
 }

@@ -96,10 +96,30 @@ export function seasonIdForDate(isoDate: string): string {
   return `${startYear}-${String(startYear + 1).slice(2)}`;
 }
 
+/** Season id immediately before `seasonId`. */
+export function previousSeasonIdFromSeason(seasonId: string): string {
+  const startYear = Number(seasonId.slice(0, 4)) - 1;
+  return `${startYear}-${String(startYear + 1).slice(2)}`;
+}
+
 /** Season id immediately before the season that contains `now` in Asia/Jerusalem. */
 export function previousSeasonId(now: Date): string {
-  const startYear = Number(seasonIdForDate(jerusalemDate(now)).slice(0, 4)) - 1;
-  return `${startYear}-${String(startYear + 1).slice(2)}`;
+  return previousSeasonIdFromSeason(seasonIdForDate(jerusalemDate(now)));
+}
+
+/** Inclusive IMS rain-season bounds: 1 August through 31 July of the next year. */
+export function seasonRange(seasonId: string): { id: string; start: string; end: string } {
+  const startYear = Number(seasonId.slice(0, 4));
+  return {
+    id: seasonId,
+    start: `${startYear}-08-01`,
+    end: `${startYear + 1}-07-31`,
+  };
+}
+
+/** Last complete rain season relative to `now`. Used by the CKAN seed. */
+export function lastCompleteSeason(now: Date): { id: string; start: string; end: string } {
+  return seasonRange(previousSeasonId(now));
 }
 
 /** Same calendar day in the previous season. 29 Feb becomes 28 Feb. */
@@ -111,8 +131,3 @@ export function lastSeasonCompareDate(isoDate: string): string {
   return `${previousYear}-${String(month).padStart(2, "0")}-${String(clamped).padStart(2, "0")}`;
 }
 
-export const LAST_COMPLETE_SEASON = {
-  id: "2025-26",
-  start: "2025-08-01",
-  end: "2026-07-31",
-} as const;

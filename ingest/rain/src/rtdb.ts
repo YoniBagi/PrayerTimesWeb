@@ -1,7 +1,6 @@
 import { CUMULATIVE_STEP_DAYS, fullSeasonNormalDaily, roundMm, weeklyCumulative } from "./calc.ts";
 import type { ServiceAccount } from "./secrets.ts";
 import type { IngestPlan } from "./pipeline.ts";
-import { previousSeasonId } from "./time.ts";
 import type { JsonValue } from "./write-plan.ts";
 
 export const DATABASE_URL = "https://timesprayersdb.firebaseio.com";
@@ -45,17 +44,23 @@ export async function closeDatabase(): Promise<void> {
   await Promise.all(apps.map((app) => app.delete()));
 }
 
-export function previousSeasonRa(
+/** RA maps for every stored daily season. The pipeline chooses the season before the latest IMS date. */
+export function dailySeasonRa(
   dailyBySeason: Record<string, Record<string, { ra?: number }>> | undefined,
-  now: Date,
-): Record<string, number> | null {
-  return readSeasonRa(dailyBySeason?.[previousSeasonId(now)]);
+): Record<string, Record<string, number>> | null {
+  if (!dailyBySeason) return null;
+  const result: Record<string, Record<string, number>> = {};
+  for (const [season, days] of Object.entries(dailyBySeason)) {
+    const ra = readSeasonRa(days);
+    if (ra) result[season] = ra;
+  }
+  return Object.keys(result).length ? result : null;
 }
 
-export async function readPrevious(db: Database, now = new Date()): Promise<{
+export async function readPrevious(db: Database): Promise<{
   summary: Record<number, Record<string, JsonValue> | null>;
   forecast: Record<string, JsonValue> | null;
-  lastSeasonRa: Record<number, Record<string, number> | null>;
+  dailySeasons: Record<number, Record<string, Record<string, number>> | null>;
   computedAt: string | null;
 }> {
   const snapshot = await db.ref("/rain").get();
@@ -64,13 +69,13 @@ export async function readPrevious(db: Database, now = new Date()): Promise<{
   const dailyRoot = (value?.daily ?? {}) as Record<string, Record<string, Record<string, { ra?: number }>>>;
   const forecast = (value?.forecast ?? null) as Record<string, JsonValue> | null;
   const summary: Record<number, Record<string, JsonValue> | null> = {};
-  const lastSeasonRa: Record<number, Record<string, number> | null> = {};
+  const dailySeasons: Record<number, Record<string, Record<string, number>> | null> = {};
   for (const id of [121, 74]) {
     summary[id] = summaryRoot[String(id)] ?? null;
-    lastSeasonRa[id] = previousSeasonRa(dailyRoot[String(id)], now);
+    dailySeasons[id] = dailySeasonRa(dailyRoot[String(id)]);
   }
   const computedAt = typeof value?.computedAt === "string" ? value.computedAt : null;
-  return { summary, forecast, lastSeasonRa, computedAt };
+  return { summary, forecast, dailySeasons, computedAt };
 }
 
 function readSeasonRa(
