@@ -1,7 +1,8 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import styles from './TopNav.module.css';
 import { BrandMark } from './BrandMark';
 import { Icon } from './Icon';
+import { AccountMenu } from './AccountMenu';
 
 const NAV_ITEMS = [
   { to: '/', label: 'חדשות', icon: 'newspaper', end: true },
@@ -10,7 +11,12 @@ const NAV_ITEMS = [
   { to: '/business', label: 'עסקים', icon: 'storefront' },
 ];
 
+const MAIN_PATHS = new Set(['/', '/prayers', '/lessons', '/business']);
+
 export function TopNav() {
+  const { pathname } = useLocation();
+  const showAccount = MAIN_PATHS.has(pathname);
+
   return (
     <header className={styles.nav} role="banner">
       <div className={styles.inner}>
@@ -37,6 +43,7 @@ export function TopNav() {
             </NavLink>
           ))}
         </nav>
+        {showAccount && <AccountMenu />}
       </div>
     </header>
   );

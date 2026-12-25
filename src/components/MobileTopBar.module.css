@@ -1,0 +1,40 @@
+.bar {
+  display: flex;
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-sm);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-outline-variant);
+  z-index: 100;
+}
+
+@media (min-width: 900px) {
+  .bar {
+    display: none;
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  text-decoration: none;
+  min-width: 0;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
