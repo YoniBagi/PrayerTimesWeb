@@ -13,8 +13,13 @@
   flex-direction: column;
 }
 
+.mainWithMobileBar {
+  padding-top: 56px;
+}
+
 @media (min-width: 900px) {
-  .main {
+  .main,
+  .mainWithMobileBar {
     /* On desktop: top nav takes the top */
     padding-top: var(--nav-height);
     padding-bottom: 0;
