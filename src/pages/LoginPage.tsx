@@ -287,12 +287,8 @@ function AuthField({
   trailing?: ReactNode;
 }) {
   return (
-    <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>
-        {label}
-      </label>
+    <div className={`${styles.field} ${error ? styles.fieldInvalid : ''}`}>
       <div className={`${styles.inputWrap} ${error ? styles.inputWrapError : ''}`}>
-        {trailing}
         <input
           id={id}
           className={`${styles.input} ${trailing ? styles.inputWithToggle : ''}`}
@@ -301,8 +297,13 @@ function AuthField({
           value={value}
           disabled={disabled}
           dir="ltr"
+          placeholder=" "
           onChange={event => onChange(event.target.value)}
         />
+        <label className={styles.label} htmlFor={id}>
+          {label}
+        </label>
+        {trailing}
       </div>
       {error && <p className={styles.fieldError}>{fieldErrorMessage(error)}</p>}
     </div>
