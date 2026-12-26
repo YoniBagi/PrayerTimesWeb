@@ -46,7 +46,7 @@ export function displayEmail(accountEmail: string | null, pendingEmail: string |
 
 export function remainingCooldownSeconds(startedAtMs: number | null, nowMs: number): number {
   if (startedAtMs === null) return 0;
-  const elapsedSeconds = Math.floor((nowMs - startedAtMs) / 1000);
+  const elapsedSeconds = Math.max(0, Math.floor((nowMs - startedAtMs) / 1000));
   const remaining = RESEND_COOLDOWN_SECONDS - elapsedSeconds;
   return remaining > 0 ? remaining : 0;
 }

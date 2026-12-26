@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -125,6 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [verificationBusy, setVerificationBusy] = useState<VerificationBusy>('idle');
   const [verificationCooldownStartedAt, setVerificationCooldownStartedAt] = useState<number | null>(null);
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const reloadInFlight = useRef<Promise<SessionUser | null> | null>(null);
 
   const applyUser = useCallback((next: User | null) => {
     const snapshot = snapshotOf(next);
@@ -187,14 +189,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session.kind]);
 
   const refreshCurrentUser = useCallback(async () => {
-    const current = auth.currentUser;
-    if (!current) {
-      applyUser(null);
-      return null;
+    if (reloadInFlight.current) return reloadInFlight.current;
+    const pending = (async () => {
+      const current = auth.currentUser;
+      if (!current) {
+        applyUser(null);
+        return null;
+      }
+      await reload(current);
+      applyUser(auth.currentUser);
+      return snapshotOf(auth.currentUser);
+    })();
+    reloadInFlight.current = pending;
+    try {
+      return await pending;
+    } finally {
+      if (reloadInFlight.current === pending) reloadInFlight.current = null;
     }
-    await reload(current);
-    applyUser(auth.currentUser);
-    return snapshotOf(auth.currentUser);
   }, [applyUser]);
 
   // Check verification on every open, including a restored Firebase session.
@@ -307,7 +318,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearGuestAfterAuth]);
 
   const reloadVerification = useCallback(async (fromUserAction: boolean) => {
-    if (verificationBusy !== 'idle' && fromUserAction) return;
     if (fromUserAction) setVerificationBusy('check');
     try {
       const snapshot = await refreshCurrentUser();
@@ -322,7 +332,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       if (fromUserAction) setVerificationBusy('idle');
     }
-  }, [refreshCurrentUser, verificationBusy]);
+  }, [refreshCurrentUser]);
 
   useEffect(() => {
     if (session.kind !== 'pendingVerification') return;

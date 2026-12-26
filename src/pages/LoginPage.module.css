@@ -96,11 +96,14 @@
 }
 
 .resetEmail {
+  display: block;
   direction: ltr;
   unicode-bidi: isolate;
-  text-align: right;
+  text-align: left;
+  font-size: 0.75rem;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 
 .google {

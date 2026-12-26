@@ -83,6 +83,7 @@ test('resend stays disabled for 60 seconds after a successful send', () => {
   assert.equal(remainingCooldownSeconds(started, started + 1_000), 59);
   assert.equal(remainingCooldownSeconds(started, started + 59_000), 1);
   assert.equal(remainingCooldownSeconds(started, started + 60_000), 0);
+  assert.equal(remainingCooldownSeconds(started, started - 200), 60);
   assert.equal(remainingCooldownSeconds(null, started), 0);
   assert.equal(strings.auth_resend, 'שלח שוב');
   assert.equal(strings.auth_resend_wait(60), 'שליחה חוזרת בעוד \u206660\u2069 שניות');

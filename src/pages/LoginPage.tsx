@@ -50,6 +50,10 @@ export function LoginPage({ onBack }: LoginPageProps) {
   const resetRemaining = remainingCooldownSeconds(resetCooldownStartedAt, now);
 
   useEffect(() => {
+    setNow(Date.now());
+  }, [resetCooldownStartedAt]);
+
+  useEffect(() => {
     if (resetRemaining <= 0) return;
     const timer = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(timer);

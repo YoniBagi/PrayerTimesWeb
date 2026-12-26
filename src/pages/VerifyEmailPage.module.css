@@ -12,10 +12,21 @@
 }
 
 .ltrEmail {
+  display: block;
+  max-width: 100%;
+  margin: var(--space-xxs) 0;
   unicode-bidi: isolate;
   direction: ltr;
+  text-align: center;
   color: var(--color-on-surface);
+  font-size: 0.75rem;
   font-weight: 600;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.correctInput {
+  text-align: left;
 }
 
 .primary {

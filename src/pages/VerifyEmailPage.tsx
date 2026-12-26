@@ -20,6 +20,10 @@ export function VerifyEmailPage() {
   const idle = auth.verificationBusy === 'idle' && !signingOut;
 
   useEffect(() => {
+    setNow(Date.now());
+  }, [auth.verificationCooldownStartedAt]);
+
+  useEffect(() => {
     if (remaining <= 0) return;
     const timer = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(timer);
@@ -193,7 +197,7 @@ function CorrectEmailPage({
               <div className={`${loginStyles.inputWrap} ${emailError ? loginStyles.inputWrapError : ''}`}>
                 <input
                   id="correct-email"
-                  className={loginStyles.input}
+                  className={`${loginStyles.input} ${styles.correctInput}`}
                   type="email"
                   autoComplete="email"
                   value={email}
