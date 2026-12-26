@@ -70,6 +70,7 @@ test('web auth codes map to the Android screen errors', () => {
   assert.equal(authErrorOfCode('auth/network-request-failed'), 'network');
   assert.equal(authErrorOfCode('auth/too-many-requests'), 'tooManyRequests');
   assert.equal(authErrorOfCode('auth/invalid-email'), 'invalidEmail');
+  assert.equal(authErrorOfCode('auth/requires-recent-login'), 'recentLogin');
   assert.equal(authErrorOfCode(null), 'generic');
   assert.equal(authErrorOfCode('auth/something-else'), 'generic');
 

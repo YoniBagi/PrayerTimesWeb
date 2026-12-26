@@ -1,0 +1,28 @@
+.verifyScroll {
+  padding-top: var(--space-xl);
+}
+
+.body {
+  margin-top: var(--space-md);
+  max-width: 100%;
+  color: var(--color-on-surface-variant);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.ltrEmail {
+  unicode-bidi: isolate;
+  direction: ltr;
+  color: var(--color-on-surface);
+  font-weight: 600;
+}
+
+.primary {
+  width: 100%;
+  margin-top: var(--space-xl);
+}
+
+.correctForm {
+  margin-top: var(--space-xl);
+}

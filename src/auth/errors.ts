@@ -10,6 +10,7 @@ export type AuthError =
   | 'invalidEmail'
   | 'network'
   | 'tooManyRequests'
+  | 'recentLogin'
   | 'generic';
 
 const INVALID_CREDENTIAL_CODES = new Set([
@@ -39,6 +40,7 @@ export function authErrorOfCode(code: string | null | undefined): AuthError {
   if (code === 'auth/invalid-email' || code === 'ERROR_INVALID_EMAIL') return 'invalidEmail';
   if (code === 'auth/network-request-failed' || code === 'ERROR_NETWORK_REQUEST_FAILED') return 'network';
   if (code === 'auth/too-many-requests' || code === 'ERROR_TOO_MANY_REQUESTS') return 'tooManyRequests';
+  if (code === 'auth/requires-recent-login' || code === 'ERROR_REQUIRES_RECENT_LOGIN') return 'recentLogin';
   return 'generic';
 }
 

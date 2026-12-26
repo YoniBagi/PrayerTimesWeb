@@ -88,6 +88,21 @@
   color: var(--color-on-success-container);
 }
 
+.bannerBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+  min-width: 0;
+}
+
+.resetEmail {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: right;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .google {
   width: 100%;
   min-height: 48px;

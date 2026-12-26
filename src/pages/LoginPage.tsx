@@ -13,6 +13,7 @@ import {
   type AuthMode,
   type FieldError,
 } from '../auth/validation';
+import { remainingCooldownSeconds } from '../auth/verification';
 import { strings } from '../strings/he';
 
 interface LoginPageProps {
@@ -38,11 +39,21 @@ export function LoginPage({ onBack }: LoginPageProps) {
   const [confirmError, setConfirmError] = useState<FieldError | null>(null);
   const [bannerError, setBannerError] = useState<AuthError | null>(auth.redirectError);
   const [resetSent, setResetSent] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetCooldownStartedAt, setResetCooldownStartedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState<BusyAction>('idle');
   const [passwordVisible, setPasswordVisible] = useState(false);
 
   const idle = busy === 'idle';
   const creating = mode === 'create';
+  const resetRemaining = remainingCooldownSeconds(resetCooldownStartedAt, now);
+
+  useEffect(() => {
+    if (resetRemaining <= 0) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [resetRemaining]);
 
   useEffect(() => {
     if (auth.redirectError) setBannerError(auth.redirectError);
@@ -54,6 +65,7 @@ export function LoginPage({ onBack }: LoginPageProps) {
     setConfirmError(null);
     setBannerError(null);
     setResetSent(false);
+    setResetEmail('');
   }
 
   function onToggleMode() {
@@ -96,17 +108,24 @@ export function LoginPage({ onBack }: LoginPageProps) {
   }
 
   async function onForgotPassword() {
-    if (!idle) return;
+    if (!idle || resetRemaining > 0) return;
     const nextEmailError = emailErrorOf(email);
     setEmailError(nextEmailError);
     setResetSent(false);
     if (nextEmailError) return;
     setBusy('reset');
     setBannerError(null);
-    const result = await auth.sendPasswordReset(email.trim());
+    const trimmed = email.trim();
+    const result = await auth.sendPasswordReset(trimmed);
     setBusy('idle');
-    if (result === 'sent') setResetSent(true);
-    else setBannerError(result);
+    if (result === 'sent') {
+      setResetSent(true);
+      setResetEmail(trimmed);
+      setResetCooldownStartedAt(Date.now());
+      setNow(Date.now());
+    } else {
+      setBannerError(result);
+    }
   }
 
   return (
@@ -140,7 +159,10 @@ export function LoginPage({ onBack }: LoginPageProps) {
           {resetSent && (
             <div className={`${styles.banner} ${styles.bannerSuccess}`} role="status">
               <Icon name="check_circle" size={20} />
-              <span>{strings.auth_reset_sent}</span>
+              <span className={styles.bannerBody}>
+                <span>{strings.auth_reset_sent}</span>
+                <span className={styles.resetEmail} dir="ltr">{resetEmail}</span>
+              </span>
             </div>
           )}
 
@@ -242,9 +264,18 @@ export function LoginPage({ onBack }: LoginPageProps) {
             {creating ? strings.auth_toggle_to_sign_in : strings.auth_toggle_to_create}
           </button>
           {!creating && (
-            <button type="button" className={styles.textBtn} onClick={() => void onForgotPassword()} disabled={!idle}>
+            <button
+              type="button"
+              className={styles.textBtn}
+              onClick={() => void onForgotPassword()}
+              disabled={!idle || resetRemaining > 0}
+            >
               {busy === 'reset' ? (
                 <span className={styles.spinner} aria-hidden="true" />
+              ) : resetRemaining > 0 ? (
+                strings.auth_resend_wait(resetRemaining)
+              ) : resetSent ? (
+                strings.auth_resend
               ) : (
                 strings.auth_forgot_password
               )}

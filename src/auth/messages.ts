@@ -12,6 +12,8 @@ export function fieldErrorMessage(error: FieldError): string {
       return strings.auth_error_short_password;
     case 'mismatch':
       return strings.auth_error_mismatch;
+    case 'emailInUse':
+      return strings.auth_error_email_in_use;
   }
 }
 
@@ -29,6 +31,8 @@ export function authErrorMessage(error: AuthError): string {
       return strings.auth_error_network;
     case 'tooManyRequests':
       return strings.auth_error_too_many;
+    case 'recentLogin':
+      return strings.auth_error_recent_login;
     case 'generic':
       return strings.auth_error_generic;
   }

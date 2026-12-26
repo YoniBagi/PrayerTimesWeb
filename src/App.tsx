@@ -9,6 +9,7 @@ import { PrivacyPage } from './pages/PrivacyPage';
 import { RainPage } from './pages/RainPage';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { AuthResolvingScreen, LoginPage } from './pages/LoginPage';
+import { VerifyEmailPage } from './pages/VerifyEmailPage';
 
 export function App() {
   return (
@@ -29,6 +30,10 @@ function AuthGate() {
 
   if (session.kind === 'signedOut') {
     return <LoginPage />;
+  }
+
+  if (session.kind === 'pendingVerification') {
+    return <VerifyEmailPage />;
   }
 
   return (

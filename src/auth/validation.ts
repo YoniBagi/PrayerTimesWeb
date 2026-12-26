@@ -6,7 +6,7 @@
 
 export type AuthMode = 'signIn' | 'create';
 
-export type FieldError = 'required' | 'invalidEmail' | 'shortPassword' | 'mismatch';
+export type FieldError = 'required' | 'invalidEmail' | 'shortPassword' | 'mismatch' | 'emailInUse';
 
 export interface AuthFormErrors {
   emailError: FieldError | null;

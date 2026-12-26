@@ -3,16 +3,25 @@
  * A Firebase user is restored by the SDK. Guest lives only in sessionStorage.
  */
 
-export type SessionKind = 'signedIn' | 'guest' | 'signedOut';
+export type SessionKind = 'signedIn' | 'guest' | 'signedOut' | 'pendingVerification';
 
 export type Session =
   | { kind: 'resolving' }
   | { kind: 'signedOut' }
   | { kind: 'guest' }
+  | { kind: 'pendingVerification'; email: string | null; uid: string }
   | { kind: 'signedIn'; email: string | null; displayName: string | null };
 
-/** Firebase identity wins over a guest visit. */
-export function resolveSessionKind(hasFirebaseUser: boolean, isGuest: boolean): SessionKind {
+/**
+ * Firebase identity wins over a guest visit. A gated unverified password user
+ * stays in pendingVerification and is not treated as signed in.
+ */
+export function resolveSessionKind(
+  hasFirebaseUser: boolean,
+  isGuest: boolean,
+  pendingVerification = false,
+): SessionKind {
+  if (hasFirebaseUser && pendingVerification) return 'pendingVerification';
   if (hasFirebaseUser) return 'signedIn';
   if (isGuest) return 'guest';
   return 'signedOut';
@@ -23,8 +32,12 @@ export function sessionOf(
   isGuest: boolean,
   email: string | null,
   displayName: string | null,
+  pendingVerification = false,
+  uid: string | null = null,
 ): Session {
-  switch (resolveSessionKind(hasFirebaseUser, isGuest)) {
+  switch (resolveSessionKind(hasFirebaseUser, isGuest, pendingVerification)) {
+    case 'pendingVerification':
+      return { kind: 'pendingVerification', email, uid: uid ?? '' };
     case 'signedIn':
       return { kind: 'signedIn', email, displayName };
     case 'guest':
