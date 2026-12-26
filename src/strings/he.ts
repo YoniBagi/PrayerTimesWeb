@@ -1,9 +1,41 @@
 /**
- * Hebrew UI copy for the rain dashboard.
+ * Hebrew UI copy.
  * Keys and text match the shared strings table. A key that is not in that table is not defined here.
  * Placeholders are functions, in the same order as the table.
  */
 export const strings = {
+  app_name: 'קהילת שורק',
+  cd_back: 'חזרה',
+  cd_account: 'חשבון',
+  auth_subtitle: 'מועצה אזורית נחל שורק',
+  auth_google: 'המשך עם Google',
+  auth_or: 'או',
+  auth_email: 'דוא״ל',
+  auth_password: 'סיסמה',
+  auth_confirm_password: 'אימות סיסמה',
+  auth_sign_in: 'התחברות',
+  auth_create_account: 'יצירת חשבון',
+  auth_toggle_to_create: 'אין חשבון? יצירת חשבון',
+  auth_toggle_to_sign_in: 'יש חשבון? התחברות',
+  auth_forgot_password: 'שכחתי סיסמה',
+  auth_guest: 'המשך כאורח',
+  auth_reset_sent: 'נשלח קישור לאיפוס הסיסמה',
+  auth_error_required: 'שדה חובה',
+  auth_error_email: 'כתובת דוא״ל לא תקינה',
+  auth_error_short_password: 'הסיסמה חייבת להכיל לפחות 6 תווים',
+  auth_error_mismatch: 'הסיסמאות אינן תואמות',
+  auth_error_credentials: 'הדוא״ל או הסיסמה שגויים',
+  auth_error_email_in_use: 'כתובת הדוא״ל כבר רשומה',
+  auth_error_weak_password: 'הסיסמה חלשה מדי',
+  auth_error_invalid_email: 'כתובת דוא״ל לא תקינה',
+  auth_error_network: 'אין חיבור לאינטרנט',
+  auth_error_too_many: 'יותר מדי ניסיונות. נסו שוב מאוחר יותר',
+  auth_error_generic: 'לא הצלחנו להשלים את ההתחברות',
+  auth_sign_in_to_account: 'התחברות לחשבון',
+  auth_sign_out: 'התנתקות',
+  auth_signed_in_as: 'מחובר',
+  auth_show_password: 'הצגת סיסמה',
+  auth_hide_password: 'הסתרת סיסמה',
   rain_page_title: 'גשם בנחל שורק',
   rain_nav_label: 'גשם',
   rain_home_card_title: 'גשם מתחילת העונה · חפץ חיים',

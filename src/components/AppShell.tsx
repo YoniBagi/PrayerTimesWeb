@@ -1,22 +1,29 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import styles from './AppShell.module.css';
 import { TopNav } from './TopNav';
 import { BottomNav } from './BottomNav';
 import { OfflineBanner } from './OfflineBanner';
 import { LaunchAdOverlay } from './LaunchAdOverlay';
+import { MobileTopBar } from './MobileTopBar';
 
 interface AppShellProps {
   children: React.ReactNode;
 }
 
+const MAIN_PATHS = new Set(['/', '/prayers', '/lessons', '/business']);
+
 export function AppShell({ children }: AppShellProps) {
+  const { pathname } = useLocation();
+  const showMobileBar = MAIN_PATHS.has(pathname);
+
   return (
     <div className={styles.shell}>
       <LaunchAdOverlay />
       <OfflineBanner />
       <TopNav />
-      <main className={styles.main}>
+      {showMobileBar && <MobileTopBar />}
+      <main className={`${styles.main} ${showMobileBar ? styles.mainWithMobileBar : ''}`}>
         {children}
       </main>
       <BottomNav />

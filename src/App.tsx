@@ -7,10 +7,32 @@ import { LessonsPage } from './pages/LessonsPage';
 import { BusinessPage } from './pages/BusinessPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { RainPage } from './pages/RainPage';
+import { AuthProvider, useAuth } from './auth/AuthContext';
+import { AuthResolvingScreen, LoginPage } from './pages/LoginPage';
 
 export function App() {
   return (
     <BrowserRouter basename="/PrayerTimesWeb">
+      <AuthProvider>
+        <AuthGate />
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
+
+function AuthGate() {
+  const { session, requestingLogin, dismissLogin } = useAuth();
+
+  if (session.kind === 'resolving') {
+    return <AuthResolvingScreen />;
+  }
+
+  if (session.kind === 'signedOut') {
+    return <LoginPage />;
+  }
+
+  return (
+    <>
       <AppShell>
         <Routes>
           {/* Main tabs */}
@@ -32,7 +54,10 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppShell>
-    </BrowserRouter>
+      {session.kind === 'guest' && requestingLogin && (
+        <LoginPage onBack={dismissLogin} />
+      )}
+    </>
   );
 }
 
