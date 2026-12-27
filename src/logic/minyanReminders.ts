@@ -4,6 +4,7 @@
  */
 
 import type { Minyan, PrayerKind, PrayerPlace, PrayerSlot } from '../data/models.ts';
+import { strings } from '../strings/he.ts';
 import {
   addDays,
   dayOfWeekForDate,
@@ -182,16 +183,22 @@ export function notificationTitle(kind: PrayerKind, time: string): string {
 }
 
 export function notificationBody(minutesUntil: number, places: string[]): string {
-  if (minutesUntil <= 1) return 'בעוד דקה';
-  return `בעוד ${minutesUntil} דקות · ${places.join(', ')}`;
+  const synagogueList = places.join(', ');
+  if (minutesUntil <= 0) {
+    return `${strings.reminder_notification_now} · ${synagogueList}`;
+  }
+  if (minutesUntil === 1) {
+    return `${strings.reminder_notification_one_minute} · ${synagogueList}`;
+  }
+  return `${strings.reminder_notification_minutes_prefix} ${minutesUntil} ${strings.reminder_notification_minutes_suffix} · ${synagogueList}`;
 }
 
 export function minutesUntilMinyan(date: string, time: string, now: Date): number {
   const timeMinutes = parseTime(time);
   if (timeMinutes === null) return 0;
   const remainingMs = minyanInstant(date, timeMinutes).getTime() - now.getTime();
-  if (remainingMs <= 0) return 0;
-  return Math.max(1, Math.ceil(remainingMs / 60_000));
+  if (remainingMs < 60_000) return 0;
+  return Math.ceil(remainingMs / 60_000);
 }
 
 function parseTime(time: string): number | null {

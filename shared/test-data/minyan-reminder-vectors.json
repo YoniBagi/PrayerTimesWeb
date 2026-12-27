@@ -125,7 +125,15 @@
         "minutesUntil": 1,
         "places": ["מרכזי"],
         "title": "מנחה ב-13:20",
-        "body": "בעוד דקה"
+        "body": "בעוד דקה · מרכזי"
+      },
+      {
+        "kind": "mincha",
+        "time": "13:20",
+        "minutesUntil": 0,
+        "places": ["מרכזי"],
+        "title": "מנחה ב-13:20",
+        "body": "עכשיו · מרכזי"
       },
       {
         "kind": "arvit",

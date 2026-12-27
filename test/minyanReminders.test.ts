@@ -9,6 +9,7 @@ import {
   computeNotifyAt,
   dropMissedAfterClose,
   firstSlotForDate,
+  minutesUntilMinyan,
   notificationBody,
   notificationTitle,
   parseLeadMinutes,
@@ -121,6 +122,17 @@ test('shared minyan-reminder-vectors.json notification wording', () => {
     assert.equal(notificationTitle(row.kind, row.time), row.title);
     assert.equal(notificationBody(row.minutesUntil, row.places), row.body);
   }
+});
+
+test('less than one minute remaining is the immediate notification case', () => {
+  assert.equal(
+    minutesUntilMinyan('2026-12-27', '10:30', new Date('2026-12-27T10:29:30+02:00')),
+    0,
+  );
+  assert.equal(
+    minutesUntilMinyan('2026-12-27', '10:30', new Date('2026-12-27T10:29:00+02:00')),
+    1,
+  );
 });
 
 test('shared minyan-reminder-vectors.json tomorrow card and 5:50 rule', () => {

@@ -130,6 +130,10 @@ export const strings = {
   reminder_web_open_only: 'התזכורת תפעל רק כל עוד האתר פתוח',
   reminder_decrease: 'הפחתת דקות',
   reminder_increase: 'הוספת דקות',
+  reminder_notification_now: 'עכשיו',
+  reminder_notification_one_minute: 'בעוד דקה',
+  reminder_notification_minutes_prefix: 'בעוד',
+  reminder_notification_minutes_suffix: 'דקות',
   cd_reminder_on: (kind: string, time: string) => `הפעלת תזכורת ל\u2066${kind}\u2069 ב-\u2066${time}\u2069`,
   cd_reminder_off: (kind: string, time: string) => `כיבוי תזכורת ל\u2066${kind}\u2069 ב-\u2066${time}\u2069`,
 } as const;
