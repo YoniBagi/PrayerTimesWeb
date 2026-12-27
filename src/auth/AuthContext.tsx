@@ -71,6 +71,7 @@ interface AuthContextValue {
   verificationError: AuthError | 'notVerified' | null;
   verificationBusy: VerificationBusy;
   verificationCooldownStartedAt: number | null;
+  pendingEmail: string | null;
   continueAsGuest: () => void;
   requestLogin: () => void;
   dismissLogin: () => void;
@@ -405,6 +406,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verificationError,
       verificationBusy,
       verificationCooldownStartedAt,
+      pendingEmail,
       continueAsGuest,
       requestLogin,
       dismissLogin,
@@ -425,6 +427,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       verificationError,
       verificationBusy,
       verificationCooldownStartedAt,
+      pendingEmail,
       continueAsGuest,
       requestLogin,
       dismissLogin,

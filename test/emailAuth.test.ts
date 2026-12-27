@@ -5,6 +5,8 @@ import { authErrorOfCode } from '../src/auth/errors.ts';
 import {
   emailCorrectionFieldErrorOf,
   emailCorrectionResultOfCode,
+  emailCorrectionReturnsToVerification,
+  emailCorrectionShowsNeutralNotice,
   verificationResendTarget,
 } from '../src/auth/emailCorrection.ts';
 import {
@@ -188,15 +190,20 @@ test('email correction keeps the pending address until Firebase updates the acco
 });
 
 test('email correction shows already registered under the field when Firebase reports it', () => {
-  assert.deepEqual(
-    emailCorrectionResultOfCode('taken@sorek.example', 'auth/email-already-in-use'),
-    { kind: 'field', error: 'emailInUse' },
-  );
+  const taken = emailCorrectionResultOfCode('taken@sorek.example', 'auth/email-already-in-use');
+  assert.deepEqual(taken, { kind: 'field', error: 'emailInUse' });
+  assert.equal(emailCorrectionReturnsToVerification(taken), false);
+  assert.equal(emailCorrectionShowsNeutralNotice(null), false);
   assert.equal(fieldErrorMessage('emailInUse'), 'כתובת הדוא״ל כבר רשומה');
+  assert.equal(strings.auth_error_email_in_use, 'כתובת הדוא״ל כבר רשומה');
   assert.equal(emailCorrectionFieldErrorOf(''), 'required');
   assert.equal(emailCorrectionFieldErrorOf('not-an-email'), 'invalidEmail');
   assert.equal(fieldErrorMessage('required'), strings.auth_error_required);
   assert.equal(fieldErrorMessage('invalidEmail'), strings.auth_error_email);
+  assert.deepEqual(
+    emailCorrectionResultOfCode('taken@sorek.example', 'ERROR_EMAIL_ALREADY_IN_USE'),
+    { kind: 'field', error: 'emailInUse' },
+  );
 });
 
 test('email correction requires recent login without treating it as a silent sign-out', () => {
@@ -206,11 +213,29 @@ test('email correction requires recent login without treating it as a silent sig
   );
   assert.equal(authErrorOfCode('auth/requires-recent-login'), 'recentLogin');
   assert.equal(authErrorMessage('recentLogin'), strings.auth_error_recent_login);
+  assert.equal(
+    strings.auth_error_recent_login,
+    'יש להתחבר מחדש לפני תיקון כתובת הדוא״ל.',
+  );
+  assert.equal(
+    emailCorrectionReturnsToVerification(
+      emailCorrectionResultOfCode('new@sorek.example', 'auth/requires-recent-login'),
+    ),
+    false,
+  );
 });
 
 test('a successful correction request stores the new address as pending', () => {
-  assert.deepEqual(
-    emailCorrectionResultOfCode('  next@sorek.example  ', null),
-    { kind: 'sent', pendingEmail: 'next@sorek.example' },
+  const result = emailCorrectionResultOfCode('  next@sorek.example  ', null);
+  assert.deepEqual(result, { kind: 'sent', pendingEmail: 'next@sorek.example' });
+  assert.equal(emailCorrectionReturnsToVerification(result), true);
+  assert.equal(emailCorrectionShowsNeutralNotice('next@sorek.example'), true);
+  assert.equal(emailCorrectionShowsNeutralNotice(null), false);
+  assert.equal(
+    strings.auth_verify_correction_if_available,
+    'אם הכתובת פנויה, נשלח אליה קישור לאימות. כדאי לבדוק גם בספאם.',
   );
+  assert.equal(strings.auth_verify_sent_before, 'שלחנו מייל אימות אל ');
+  assert.equal(strings.auth_verify_sent_after, '. כדאי לבדוק גם בספאם.');
+  assert.notEqual(strings.auth_verify_correction_if_available, strings.auth_verify_sent_before);
 });

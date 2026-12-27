@@ -25,6 +25,7 @@ export const strings = {
   auth_verify_title: 'אימות כתובת הדוא״ל',
   auth_verify_sent_before: 'שלחנו מייל אימות אל ',
   auth_verify_sent_after: '. כדאי לבדוק גם בספאם.',
+  auth_verify_correction_if_available: 'אם הכתובת פנויה, נשלח אליה קישור לאימות. כדאי לבדוק גם בספאם.',
   auth_verify_confirmed: 'כבר אימתתי',
   auth_verify_fix_email: 'תיקון כתובת הדוא״ל',
   auth_verify_not_yet: 'הכתובת עדיין לא אומתה. פתחו את הקישור במייל ונסו שוב.',
