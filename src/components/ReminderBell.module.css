@@ -1,0 +1,40 @@
+.bell {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  color: var(--color-on-surface-variant);
+  background: transparent;
+}
+
+.bell:hover {
+  background: var(--color-surface-low);
+}
+
+.active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.active:hover {
+  background: var(--color-primary-dark);
+}
+
+.hero {
+  color: white;
+}
+
+.hero:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.hero.active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.hero.active:hover {
+  background: var(--color-primary-dark);
+}

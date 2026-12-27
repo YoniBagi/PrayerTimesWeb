@@ -101,14 +101,18 @@ export function nextSlotIndex(slots: PrayerSlot[], nowMinutes: number): number {
 // Composite builder
 // ---------------------------------------------------------------------------
 
+/** Applies the weekday Torah-reading rule and groups minyanim into slots. */
+export function buildSlotsForDay(minyanim: Minyan[], dayOfWeek: number): PrayerSlot[] {
+  return groupIntoSlots(minyanim.map(minyan => applyTorahReadingRule(minyan, dayOfWeek)));
+}
+
 /** Applies rules, groups into slots, and builds the full PrayersUiState. */
 export function buildPrayersUiState(
   minyanim: Minyan[],
   nowMinutes: number,
   dayOfWeek: number
 ): PrayersUiState {
-  const adjusted = minyanim.map(m => applyTorahReadingRule(m, dayOfWeek));
-  const slots = groupIntoSlots(adjusted);
+  const slots = buildSlotsForDay(minyanim, dayOfWeek);
   const nextIdx = nextSlotIndex(slots, nowMinutes);
   const defaultKind = slots[nextIdx]?.kind ?? 'sahrit';
   return {

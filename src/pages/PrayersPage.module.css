@@ -72,6 +72,17 @@
 
 .heroGradient {
   padding: var(--space-lg);
+  position: relative;
+}
+
+.heroGradientWithBell {
+  padding-bottom: 56px;
+}
+
+.heroBell {
+  position: absolute;
+  left: var(--space-sm);
+  bottom: var(--space-xs);
 }
 
 .heroTop {
@@ -248,6 +259,17 @@
 }
 
 .slotCard--past { opacity: 0.55; }
+
+.slotCardInner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.slotPlaces {
+  flex: 1;
+  min-width: 0;
+}
 
 .placeRow {
   display: flex;

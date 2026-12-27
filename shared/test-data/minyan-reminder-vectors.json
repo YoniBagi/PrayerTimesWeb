@@ -1,0 +1,341 @@
+{
+  "_note": "Same file in both repos. Shared minyan-reminder rules for web and Android. Times are Asia/Jerusalem.",
+  "defaults": {
+    "leadMinutes": 5,
+    "minLeadMinutes": 1,
+    "maxLeadMinutes": 60
+  },
+  "storage": {
+    "reminderFields": ["date", "kind", "time", "places", "notifyAt"],
+    "remindersKey": "sorek.minyanReminders",
+    "leadMinutesKey": "sorek.minyanReminderLeadMinutes"
+  },
+  "computeNotifyAt": {
+    "cases": [
+      {
+        "id": "default-lead",
+        "now": "2026-12-27T10:00:00+02:00",
+        "minyanAt": "2026-12-27T10:30:00+02:00",
+        "leadMinutes": 5,
+        "notifyAt": "2026-12-27T10:25:00+02:00"
+      },
+      {
+        "id": "short-lead-uses-one-minute",
+        "now": "2026-12-27T10:27:00+02:00",
+        "minyanAt": "2026-12-27T10:30:00+02:00",
+        "leadMinutes": 5,
+        "notifyAt": "2026-12-27T10:29:00+02:00"
+      },
+      {
+        "id": "exactly-one-minute-remaining",
+        "now": "2026-12-27T10:29:00+02:00",
+        "minyanAt": "2026-12-27T10:30:00+02:00",
+        "leadMinutes": 5,
+        "notifyAt": "2026-12-27T10:29:00+02:00"
+      },
+      {
+        "id": "less-than-one-minute-fires-immediately",
+        "now": "2026-12-27T10:29:30+02:00",
+        "minyanAt": "2026-12-27T10:30:00+02:00",
+        "leadMinutes": 5,
+        "notifyAt": "2026-12-27T10:29:30+02:00"
+      },
+      {
+        "id": "already-started",
+        "now": "2026-12-27T10:30:00+02:00",
+        "minyanAt": "2026-12-27T10:30:00+02:00",
+        "leadMinutes": 5,
+        "notifyAt": null
+      },
+      {
+        "id": "custom-lead-ten",
+        "now": "2026-12-27T10:00:00+02:00",
+        "minyanAt": "2026-12-27T10:30:00+02:00",
+        "leadMinutes": 10,
+        "notifyAt": "2026-12-27T10:20:00+02:00"
+      }
+    ]
+  },
+  "canShowBell": {
+    "cases": [
+      {
+        "id": "weekday-upcoming",
+        "todayDayOfWeek": 0,
+        "isTomorrowCard": false,
+        "minyanStarted": false,
+        "show": true
+      },
+      {
+        "id": "weekday-started",
+        "todayDayOfWeek": 0,
+        "isTomorrowCard": false,
+        "minyanStarted": true,
+        "show": false
+      },
+      {
+        "id": "shabbat-hides-all",
+        "todayDayOfWeek": 6,
+        "isTomorrowCard": false,
+        "minyanStarted": false,
+        "show": false
+      },
+      {
+        "id": "shabbat-hides-tomorrow-card",
+        "todayDayOfWeek": 6,
+        "isTomorrowCard": true,
+        "minyanStarted": false,
+        "show": false
+      },
+      {
+        "id": "friday-evening-tomorrow-card",
+        "todayDayOfWeek": 5,
+        "isTomorrowCard": true,
+        "minyanStarted": false,
+        "show": false
+      },
+      {
+        "id": "friday-daytime-upcoming",
+        "todayDayOfWeek": 5,
+        "isTomorrowCard": false,
+        "minyanStarted": false,
+        "show": true
+      },
+      {
+        "id": "sunday-evening-tomorrow-card",
+        "todayDayOfWeek": 0,
+        "isTomorrowCard": true,
+        "minyanStarted": false,
+        "show": true
+      }
+    ]
+  },
+  "notificationCopy": {
+    "cases": [
+      {
+        "kind": "sahrit",
+        "time": "6:00",
+        "minutesUntil": 5,
+        "places": ["שערי ציון", "מרכזי"],
+        "title": "שחרית ב-6:00",
+        "body": "בעוד 5 דקות · שערי ציון, מרכזי"
+      },
+      {
+        "kind": "mincha",
+        "time": "13:20",
+        "minutesUntil": 1,
+        "places": ["מרכזי"],
+        "title": "מנחה ב-13:20",
+        "body": "בעוד דקה"
+      },
+      {
+        "kind": "arvit",
+        "time": "20:00",
+        "minutesUntil": 10,
+        "places": ["שערי ציון"],
+        "title": "ערבית ב-20:00",
+        "body": "בעוד 10 דקות · שערי ציון"
+      }
+    ]
+  },
+  "tomorrowFirstMinyan": {
+    "minyanim": [
+      { "place": "שערי ציון", "kind": "sahrit", "timeMinutes": 360 },
+      { "place": "מרכזי", "kind": "sahrit", "timeMinutes": 360 },
+      { "place": "אחר", "kind": "sahrit", "timeMinutes": 390 },
+      { "place": "מרכזי", "kind": "mincha", "timeMinutes": 800 }
+    ],
+    "cases": [
+      {
+        "id": "sunday-evening-uses-monday-550",
+        "today": "2026-12-27",
+        "tomorrow": "2026-12-28",
+        "firstKind": "sahrit",
+        "firstTime": "5:50",
+        "firstPlaces": ["שערי ציון", "מרכזי"]
+      },
+      {
+        "id": "monday-evening-uses-tuesday-600",
+        "today": "2026-12-28",
+        "tomorrow": "2026-12-29",
+        "firstKind": "sahrit",
+        "firstTime": "6:00",
+        "firstPlaces": ["שערי ציון", "מרכזי"]
+      },
+      {
+        "id": "wednesday-evening-uses-thursday-550",
+        "today": "2026-12-30",
+        "tomorrow": "2026-12-31",
+        "firstKind": "sahrit",
+        "firstTime": "5:50",
+        "firstPlaces": ["שערי ציון", "מרכזי"]
+      }
+    ]
+  },
+  "reconcile": {
+    "minyanim": [
+      { "place": "שערי ציון", "kind": "sahrit", "timeMinutes": 360 },
+      { "place": "מרכזי", "kind": "sahrit", "timeMinutes": 360 },
+      { "place": "מרכזי", "kind": "mincha", "timeMinutes": 800 }
+    ],
+    "cases": [
+      {
+        "id": "monday-550-moves-reminder",
+        "now": "2026-12-28T05:00:00+02:00",
+        "allowLate": true,
+        "reminders": [
+          {
+            "date": "2026-12-28",
+            "kind": "sahrit",
+            "time": "6:00",
+            "places": ["שערי ציון", "מרכזי"],
+            "notifyAt": "2026-12-28T05:55:00+02:00"
+          }
+        ],
+        "remaining": [
+          {
+            "date": "2026-12-28",
+            "kind": "sahrit",
+            "time": "5:50",
+            "places": ["שערי ציון", "מרכזי"],
+            "notifyAt": "2026-12-28T05:45:00+02:00"
+          }
+        ],
+        "due": []
+      },
+      {
+        "id": "removed-minyan-cancels",
+        "now": "2026-12-27T10:00:00+02:00",
+        "allowLate": true,
+        "minyanim": [
+          { "place": "מרכזי", "kind": "mincha", "timeMinutes": 800 }
+        ],
+        "reminders": [
+          {
+            "date": "2026-12-27",
+            "kind": "sahrit",
+            "time": "6:00",
+            "places": ["שערי ציון", "מרכזי"],
+            "notifyAt": "2026-12-27T05:55:00+02:00"
+          }
+        ],
+        "remaining": [],
+        "due": []
+      },
+      {
+        "id": "late-while-open-before-start",
+        "now": "2026-12-27T07:57:00+02:00",
+        "allowLate": true,
+        "minyanim": [
+          { "place": "מרכזי", "kind": "sahrit", "timeMinutes": 480 }
+        ],
+        "reminders": [
+          {
+            "date": "2026-12-27",
+            "kind": "sahrit",
+            "time": "8:00",
+            "places": ["מרכזי"],
+            "notifyAt": "2026-12-27T07:55:00+02:00"
+          }
+        ],
+        "remaining": [],
+        "due": [
+          {
+            "date": "2026-12-27",
+            "kind": "sahrit",
+            "time": "8:00",
+            "places": ["מרכזי"],
+            "notifyAt": "2026-12-27T07:55:00+02:00"
+          }
+        ]
+      },
+      {
+        "id": "passed-minyan-does-not-notify",
+        "now": "2026-12-27T08:01:00+02:00",
+        "allowLate": true,
+        "minyanim": [
+          { "place": "מרכזי", "kind": "sahrit", "timeMinutes": 480 }
+        ],
+        "reminders": [
+          {
+            "date": "2026-12-27",
+            "kind": "sahrit",
+            "time": "8:00",
+            "places": ["מרכזי"],
+            "notifyAt": "2026-12-27T07:55:00+02:00"
+          }
+        ],
+        "remaining": [],
+        "due": []
+      },
+      {
+        "id": "closed-site-drops-missed",
+        "now": "2026-12-27T07:57:00+02:00",
+        "allowLate": false,
+        "minyanim": [
+          { "place": "מרכזי", "kind": "sahrit", "timeMinutes": 480 }
+        ],
+        "reminders": [
+          {
+            "date": "2026-12-27",
+            "kind": "sahrit",
+            "time": "8:00",
+            "places": ["מרכזי"],
+            "notifyAt": "2026-12-27T07:55:00+02:00"
+          }
+        ],
+        "remaining": [],
+        "due": []
+      }
+    ]
+  },
+  "leadMinutesChange": {
+    "now": "2026-12-27T10:00:00+02:00",
+    "leadMinutes": 10,
+    "reminders": [
+      {
+        "date": "2026-12-27",
+        "kind": "mincha",
+        "time": "13:20",
+        "places": ["מרכזי"],
+        "notifyAt": "2026-12-27T13:15:00+02:00"
+      }
+    ],
+    "updated": [
+      {
+        "date": "2026-12-27",
+        "kind": "mincha",
+        "time": "13:20",
+        "places": ["מרכזי"],
+        "notifyAt": "2026-12-27T13:10:00+02:00"
+      }
+    ]
+  },
+  "dropMissedAfterClose": {
+    "now": "2026-12-27T07:57:00+02:00",
+    "reminders": [
+      {
+        "date": "2026-12-27",
+        "kind": "sahrit",
+        "time": "8:00",
+        "places": ["מרכזי"],
+        "notifyAt": "2026-12-27T07:55:00+02:00"
+      },
+      {
+        "date": "2026-12-27",
+        "kind": "mincha",
+        "time": "13:20",
+        "places": ["מרכזי"],
+        "notifyAt": "2026-12-27T13:15:00+02:00"
+      }
+    ],
+    "remaining": [
+      {
+        "date": "2026-12-27",
+        "kind": "mincha",
+        "time": "13:20",
+        "places": ["מרכזי"],
+        "notifyAt": "2026-12-27T13:15:00+02:00"
+      }
+    ]
+  }
+}

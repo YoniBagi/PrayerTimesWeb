@@ -7,9 +7,11 @@ import { LessonsPage } from './pages/LessonsPage';
 import { BusinessPage } from './pages/BusinessPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { RainPage } from './pages/RainPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { AuthResolvingScreen, LoginPage } from './pages/LoginPage';
 import { VerifyEmailPage } from './pages/VerifyEmailPage';
+import { ReminderProvider } from './reminders/ReminderProvider';
 
 export function App() {
   return (
@@ -37,7 +39,7 @@ function AuthGate() {
   }
 
   return (
-    <>
+    <ReminderProvider>
       <AppShell>
         <Routes>
           {/* Main tabs */}
@@ -48,12 +50,12 @@ function AuthGate() {
           <Route path="/business" element={<BusinessPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/rain" element={<RainPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
 
           {/* Backward-compatibility redirects from old routes */}
           <Route path="/shacharit" element={<Navigate to="/prayers?kind=sahrit" replace />} />
           <Route path="/mincha"    element={<Navigate to="/prayers?kind=mincha" replace />} />
           <Route path="/arvit"     element={<Navigate to="/prayers?kind=arvit"  replace />} />
-          <Route path="/settings"  element={<Navigate to="/" replace />} />
 
           {/* Catch-all */}
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -62,7 +64,7 @@ function AuthGate() {
       {session.kind === 'guest' && requestingLogin && (
         <LoginPage onBack={dismissLogin} />
       )}
-    </>
+    </ReminderProvider>
   );
 }
 

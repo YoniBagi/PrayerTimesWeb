@@ -1,0 +1,23 @@
+.toast {
+  position: fixed;
+  inset-inline: var(--space-screen);
+  bottom: calc(var(--bottom-nav-height) + var(--space-md));
+  z-index: 140;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-on-surface);
+  color: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  .toast {
+    inset-inline: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(420px, calc(100% - 48px));
+    bottom: var(--space-xl);
+  }
+}

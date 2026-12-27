@@ -6,6 +6,7 @@ import { BottomNav } from './BottomNav';
 import { OfflineBanner } from './OfflineBanner';
 import { LaunchAdOverlay } from './LaunchAdOverlay';
 import { MobileTopBar } from './MobileTopBar';
+import { ReminderToast } from './ReminderToast';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -26,6 +27,7 @@ export function AppShell({ children }: AppShellProps) {
       <main className={`${styles.main} ${showMobileBar ? styles.mainWithMobileBar : ''}`}>
         {children}
       </main>
+      <ReminderToast />
       <BottomNav />
       <footer className={styles.footer}>
         <div className={styles.footerInner}>

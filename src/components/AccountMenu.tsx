@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import styles from './AccountMenu.module.css';
 import { Icon } from './Icon';
 import { useAuth } from '../auth/AuthContext';
@@ -6,6 +7,7 @@ import { strings } from '../strings/he';
 
 export function AccountMenu() {
   const { session, requestLogin, signOut } = useAuth();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -58,6 +60,17 @@ export function AccountMenu() {
                 role="menuitem"
                 onClick={() => {
                   setOpen(false);
+                  navigate('/settings');
+                }}
+              >
+                {strings.settings_nav}
+              </button>
+              <button
+                type="button"
+                className={styles.item}
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
                   void signOut();
                 }}
               >
@@ -65,17 +78,30 @@ export function AccountMenu() {
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              className={styles.item}
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                requestLogin();
-              }}
-            >
-              {strings.auth_sign_in_to_account}
-            </button>
+            <>
+              <button
+                type="button"
+                className={styles.item}
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  navigate('/settings');
+                }}
+              >
+                {strings.settings_nav}
+              </button>
+              <button
+                type="button"
+                className={styles.item}
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  requestLogin();
+                }}
+              >
+                {strings.auth_sign_in_to_account}
+              </button>
+            </>
           )}
         </div>
       )}
