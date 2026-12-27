@@ -58,3 +58,15 @@ export function verificationResendTarget(
   }
   return { kind: 'sendEmailVerification' };
 }
+
+/**
+ * A successful verifyBeforeUpdateEmail call is not proof that mail was sent.
+ * Enumeration protection can accept a registered address without sending.
+ */
+export function emailCorrectionShowsNeutralNotice(pendingEmail: string | null): boolean {
+  return Boolean(pendingEmail && pendingEmail.trim() !== '');
+}
+
+export function emailCorrectionReturnsToVerification(result: EmailCorrectionResult): boolean {
+  return result.kind === 'sent';
+}

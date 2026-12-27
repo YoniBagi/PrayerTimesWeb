@@ -6,7 +6,10 @@ import { IconBadge } from '../components/IconBadge';
 import { TactileButton } from '../components/TactileButton';
 import { useAuth } from '../auth/AuthContext';
 import { authErrorMessage, fieldErrorMessage } from '../auth/messages';
-import type { EmailCorrectionFieldError } from '../auth/emailCorrection';
+import {
+  emailCorrectionShowsNeutralNotice,
+  type EmailCorrectionFieldError,
+} from '../auth/emailCorrection';
 import { remainingCooldownSeconds } from '../auth/verification';
 import { strings } from '../strings/he';
 
@@ -71,6 +74,9 @@ export function VerifyEmailPage() {
             <span className={styles.ltrEmail} dir="ltr">{email}</span>
             {strings.auth_verify_sent_after}
           </p>
+          {emailCorrectionShowsNeutralNotice(auth.pendingEmail) && (
+            <p className={styles.body}>{strings.auth_verify_correction_if_available}</p>
+          )}
 
           {banner && (
             <div className={`${loginStyles.banner} ${loginStyles.bannerError}`} role="status">
