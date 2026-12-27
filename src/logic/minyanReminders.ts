@@ -153,21 +153,14 @@ export function reminderTargetForSlot(
   };
 }
 
-export function scheduledNotifyAt(minyanAt: Date, leadMinutes: number): Date {
-  return new Date(minyanAt.getTime() - clampLeadMinutes(leadMinutes) * 60_000);
-}
-
 export function buildReminder(
   target: ReminderTarget,
   now: Date,
   leadMinutes: number,
-  mode: 'activate' | 'reschedule' = 'activate',
 ): MinyanReminder | null {
   const minyanAt = minyanInstant(target.date, target.timeMinutes);
   if (now.getTime() >= minyanAt.getTime()) return null;
-  const notifyAt = mode === 'activate'
-    ? computeNotifyAt(minyanAt, now, leadMinutes)
-    : scheduledNotifyAt(minyanAt, leadMinutes);
+  const notifyAt = computeNotifyAt(minyanAt, now, leadMinutes);
   if (!notifyAt) return null;
   return {
     date: target.date,
@@ -255,7 +248,6 @@ export function applyLeadMinutesToReminders(
       },
       now,
       leadMinutes,
-      'reschedule',
     );
     return rebuilt ? [rebuilt] : [];
   });

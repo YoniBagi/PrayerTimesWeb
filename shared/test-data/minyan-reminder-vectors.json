@@ -297,24 +297,75 @@
     ]
   },
   "leadMinutesChange": {
-    "now": "2026-12-27T10:00:00+02:00",
-    "leadMinutes": 10,
-    "reminders": [
+    "cases": [
       {
-        "date": "2026-12-27",
-        "kind": "mincha",
-        "time": "13:20",
-        "places": ["מרכזי"],
-        "notifyAt": "2026-12-27T13:15:00+02:00"
-      }
-    ],
-    "updated": [
+        "id": "full-lead-still-ahead",
+        "now": "2026-12-27T10:00:00+02:00",
+        "leadMinutes": 10,
+        "reminders": [
+          {
+            "date": "2026-12-27",
+            "kind": "mincha",
+            "time": "13:20",
+            "places": ["מרכזי"],
+            "notifyAt": "2026-12-27T13:15:00+02:00"
+          }
+        ],
+        "updated": [
+          {
+            "date": "2026-12-27",
+            "kind": "mincha",
+            "time": "13:20",
+            "places": ["מרכזי"],
+            "notifyAt": "2026-12-27T13:10:00+02:00"
+          }
+        ]
+      },
       {
-        "date": "2026-12-27",
-        "kind": "mincha",
-        "time": "13:20",
-        "places": ["מרכזי"],
-        "notifyAt": "2026-12-27T13:10:00+02:00"
+        "id": "short-lead-keeps-one-minute-before",
+        "now": "2026-12-27T13:21:00+02:00",
+        "leadMinutes": 10,
+        "reminders": [
+          {
+            "date": "2026-12-27",
+            "kind": "mincha",
+            "time": "13:25",
+            "places": ["מרכזי"],
+            "notifyAt": "2026-12-27T13:24:00+02:00"
+          }
+        ],
+        "updated": [
+          {
+            "date": "2026-12-27",
+            "kind": "mincha",
+            "time": "13:25",
+            "places": ["מרכזי"],
+            "notifyAt": "2026-12-27T13:24:00+02:00"
+          }
+        ]
+      },
+      {
+        "id": "less-than-one-minute-notifies-immediately",
+        "now": "2026-12-27T13:24:30+02:00",
+        "leadMinutes": 10,
+        "reminders": [
+          {
+            "date": "2026-12-27",
+            "kind": "mincha",
+            "time": "13:25",
+            "places": ["מרכזי"],
+            "notifyAt": "2026-12-27T13:24:00+02:00"
+          }
+        ],
+        "updated": [
+          {
+            "date": "2026-12-27",
+            "kind": "mincha",
+            "time": "13:25",
+            "places": ["מרכזי"],
+            "notifyAt": "2026-12-27T13:24:30+02:00"
+          }
+        ]
       }
     ]
   },

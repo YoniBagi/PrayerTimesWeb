@@ -81,10 +81,13 @@ interface Vectors {
     }[];
   };
   leadMinutesChange: {
-    now: string;
-    leadMinutes: number;
-    reminders: MinyanReminder[];
-    updated: MinyanReminder[];
+    cases: {
+      id: string;
+      now: string;
+      leadMinutes: number;
+      reminders: MinyanReminder[];
+      updated: MinyanReminder[];
+    }[];
   };
   dropMissedAfterClose: {
     now: string;
@@ -159,12 +162,14 @@ test('shared minyan-reminder-vectors.json reconcile time changes, deletion, and 
 });
 
 test('shared minyan-reminder-vectors.json lead-minute changes', () => {
-  const updated = applyLeadMinutesToReminders(
-    vectors.leadMinutesChange.reminders,
-    vectors.leadMinutesChange.leadMinutes,
-    new Date(vectors.leadMinutesChange.now),
-  );
-  assert.deepEqual(updated, vectors.leadMinutesChange.updated);
+  for (const row of vectors.leadMinutesChange.cases) {
+    const updated = applyLeadMinutesToReminders(
+      row.reminders,
+      row.leadMinutes,
+      new Date(row.now),
+    );
+    assert.deepEqual(updated, row.updated, row.id);
+  }
 });
 
 test('shared minyan-reminder-vectors.json closed-site missed reminders', () => {
@@ -176,8 +181,9 @@ test('shared minyan-reminder-vectors.json closed-site missed reminders', () => {
 });
 
 test('stored reminder JSON keeps the shared shape', () => {
-  const raw = JSON.stringify(vectors.leadMinutesChange.reminders);
-  assert.deepEqual(parseReminders(raw), vectors.leadMinutesChange.reminders);
+  const stored = vectors.leadMinutesChange.cases[0].reminders;
+  const raw = JSON.stringify(stored);
+  assert.deepEqual(parseReminders(raw), stored);
   assert.equal(parseLeadMinutes(null), 5);
   assert.equal(parseLeadMinutes('0'), 1);
   assert.equal(parseLeadMinutes('90'), 60);

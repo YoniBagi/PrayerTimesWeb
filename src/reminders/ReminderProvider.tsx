@@ -169,7 +169,7 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
     }
     setPermissionDenied(false);
 
-    const reminder = buildReminder(target, new Date(), leadRef.current, 'activate');
+    const reminder = buildReminder(target, new Date(), leadRef.current);
     if (!reminder) return;
     persist([...remindersRef.current.filter(item => reminderKeyOf(item) !== key), reminder]);
     allowLateRef.current = true;
